@@ -1,0 +1,32 @@
+# Architectural Decisions
+
+These are non-negotiable principles for this project. Future sessions
+(human or AI) must not silently redesign or drift away from them. If one
+of these needs to change, that's a deliberate conversation, not a default.
+
+1. **Traditional Chinese, Taiwan usage, is the target output.**
+   Not Simplified Chinese, not Hong Kong or Mainland phrasing/vocabulary
+   conventions.
+
+2. **Transcription accuracy and timestamp accuracy are separate
+   problems, and may use separate components.**
+   E.g. GPT Transcribe (or similar) for text quality, WhisperX (or
+   similar) for word-level timing alignment. Don't assume one model must
+   solve both.
+
+3. **Timestamp data is source data.**
+   It must not be silently recalculated after caption editing. Splitting
+   or merging captions must preserve the existing underlying timing
+   information rather than re-deriving new timestamps from scratch.
+
+4. **This project outputs a standard SRT file only.**
+   Final styling, animation, and rendering are the job of external
+   applications (e.g. VLLO), not this project. Do not build a
+   styling/rendering pipeline here.
+
+5. **Keep the project simple and local-first.**
+   No databases, no authentication, no cloud deployment, no unrelated
+   infrastructure — unless explicitly requested in a later milestone.
+
+6. **Each milestone must be tested before proceeding to the next.**
+   Don't stack unverified milestones on top of each other.
