@@ -1,0 +1,23 @@
+# Requires Python <=3.12. torch has no wheels for Python 3.13 at all, and
+# no wheels for Intel macOS beyond torch 2.2.2 (PyTorch dropped Intel Mac
+# support after that release). See README for the one-time setup this
+# forces on Intel Macs.
+openai>=1.30.0
+python-dotenv>=1.0.0
+
+# --- transcribe.py: WhisperX forced-alignment stage ---
+# Pinned to the last versions with Intel macOS wheels.
+torch==2.2.2
+torchaudio==2.2.2
+numpy<2
+# whisperx's own pins (torch~=2.8.0, ctranslate2==4.4.0, pyannote-audio,
+# faster-whisper, ...) target GPU/Linux setups we don't need - we only use
+# its alignment submodule, not its ASR/diarization. Install with --no-deps
+# (see README) and pin the actual runtime deps ourselves instead.
+whisperx==3.8.6
+transformers==4.44.2
+pandas
+nltk
+
+# --- chunker.py: CKIP Transformers word segmentation ---
+ckip-transformers

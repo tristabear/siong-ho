@@ -26,4 +26,149 @@ non-negotiable architectural principles behind this scope.
 
 ## Status
 
-Early setup. No milestones implemented yet.
+Milestones 1-4 implemented and tested end to end on a real video.
+
+## Pipeline
+
+```
+video ──► transcribe.py ──► transcript.json ──► chunker.py ──► elements.json ──► editor/ ──► .srt
+```
+
+The editor can drive that whole chain for you: drop a video on its landing
+page and it runs the pipeline server-side, shows each stage as it goes, and
+opens the result in the editor. `pipeline.py` is the orchestrator — it adds
+no logic of its own, just calls the same functions in order and prints one
+JSON progress record per stage.
+
+You can still run each step by hand:
+
+| Stage | Command | Output |
+| --- | --- | --- |
+| 1/2. Transcribe + align | `python transcribe.py <video>` | `transcript.json` — text plus per-character timestamps |
+| 3. Chunk into captions | `python chunker.py transcript.json` | `elements.json` — suggested lines/elements, each carrying its characters' timing |
+| | `--keep-punctuation` | leaves punctuation in; by default it is dropped |
+| 4. Edit and export | `cd editor && npm run dev` | a standard `.srt` |
+| all of the above | `python pipeline.py <video> --out elements.json` | `elements.json`, with progress on stdout |
+
+`glossary.py` holds correction pairs (`python glossary.py add "wrong" "right"`).
+They bias the transcription prompt and are applied as a find-replace pass
+before a transcript is considered final.
+
+## Setup
+
+**Python side** — requires Python <= 3.12; see the notes at the top of
+[requirements.txt](requirements.txt) for why, and for the Intel-Mac
+specifics.
+
+```bash
+python3.11 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+```
+
+First run downloads the alignment model (~1.2GB) and the CKIP segmentation
+and part-of-speech models (~400MB each) into `~/.cache/huggingface/hub`.
+
+**Editor** — no build tooling beyond Node:
+
+```bash
+cd editor
+npm install
+npm run dev     # then open the printed Network URL on your phone
+npm test        # timing-preservation tests
+```
+
+The interface is in Traditional Chinese and set in jf open 粉圓
+(`editor/app/fonts/`), converted to woff2 (4.9MB → 2.2MB) so it is not a
+painful download on a phone.
+
+The server finds the Python side at `../venv/bin/python` and `../pipeline.py`
+relative to `editor/`. Override with `CAPTION_TOOL_PYTHON` and
+`CAPTION_TOOL_ROOT` if your layout differs; the upload panel reports a clear
+message if it cannot find them.
+
+To reach the app from a phone, its LAN address must be listed in
+`allowedDevOrigins` in [editor/next.config.ts](editor/next.config.ts) —
+otherwise Next blocks the dev resources and the page loads unstyled. Update
+it if your machine's address changes.
+
+## How captions are broken up
+
+Line breaks are chosen for the whole transcript at once, by lowest total
+cost, rather than by filling each line to the limit. Greedy filling is what
+produces breaks like `無法 | 解決` — it takes whatever fits and strands the
+rest. Scoring whole layouts lets the breaker give up a couple of characters
+of slack to break where the sentence actually joins.
+
+The cost of a break combines:
+
+- **Grammar**, from CKIP's part-of-speech tags: ending a line on 的, splitting
+  an adverb from its verb, or a number from its measure word all cost a lot.
+- **Length**, how far each line falls short of the limit.
+- **Pauses and clause ends**, which earn a discount — a full stop's bonus
+  deliberately outweighs every penalty, because if the sentence ended there,
+  that is the right place to break.
+
+Punctuation is dropped from the captions, but only after its timing has been
+folded into the preceding word and the clause boundary it marked has been
+recorded — both are wanted for the scoring above. `--keep-punctuation` keeps
+the marks; `--break-strategy char_count` restores the old greedy filling for
+comparison.
+
+The result is a starting suggestion. The editor is where you adjust it.
+
+## How the editor protects timing
+
+DECISIONS.md #3 says timestamps are source data. In the editor every
+character is a token carrying the timestamp alignment gave it:
+
+- **Splitting and merging** only regroup existing tokens, so a new caption
+  starts at the timestamp its first character already had.
+- **Typing** re-tokenizes the line by longest-common-subsequence, so every
+  character the edit did not touch keeps its exact original timestamp.
+  Characters you type have no source timing and are marked as such rather
+  than being given an invented one.
+- **A caption with no timed characters left** is labelled 推估 in the
+  UI and only borrows a span from its neighbours at export time.
+
+Characters you type carry a wavy underline in the editor, so it is always
+visible which parts of a caption are no longer backed by the audio.
+Replacing three characters with seven is fine: the caption keeps the span of
+whatever original characters remain around them, and only turns 推估 once
+none are left.
+
+While a run's audio is still on the server, each caption has a play button
+that plays just its own span - usually quicker than reading a timecode. The
+audio is discarded when you start another video, so a restored session shows
+the timecode instead.
+
+Editing itself happens entirely in the browser, and work in progress is kept
+in `localStorage` so a phone refresh does not lose edits.
+
+### What leaves your machine
+
+Uploading a **video** sends it to the local Next.js server, which saves it
+to a temp directory and processes it there. During that run the extracted
+audio is sent to **OpenAI** for transcription, which is what
+`transcribe.py` has always done. Everything else — alignment, glossary,
+chunking — runs on your machine, and the temp directory (including the
+uploaded video) is deleted as soon as the job finishes or is cancelled.
+
+A job lives in the server's memory, so restarting `npm run dev` mid-run
+loses it; the editor reports that rather than hanging. Nothing is written
+to a database, in keeping with DECISIONS.md #5.
+
+### Word-level timing and CapCut
+
+The SRT is written as UTF-8 **with a byte-order mark**, LF line endings and
+a single trailing newline. The BOM is there because subtitle tools that do
+not assume UTF-8 will otherwise guess an encoding, and a wrong guess on
+Chinese text (Big5, GBK) means mojibake or a refused import.
+
+The SRT export is the deliverable (DECISIONS.md #4). There is also a
+**Word timings** export, a JSON sidecar with per-character timing, because
+standard SRT has no way to carry sub-cue timing.
+
+Be aware: CapCut cannot import per-word timing from an SRT, and its
+per-word caption animations come from its own auto-captions rather than
+from an imported file. The JSON is there for tooling that can consume it,
+not as a route into CapCut.

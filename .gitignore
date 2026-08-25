@@ -1,4 +1,11 @@
 venv/
+venv311/
 __pycache__/
 *.pyc
 .DS_Store
+.env
+
+# generated pipeline artifacts
+transcript.json
+elements.json
+*_audio.mp3

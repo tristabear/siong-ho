@@ -1,0 +1,752 @@
+/* Warm monochrome, flat, 1px rules. Colour is reserved for meaning:
+   over-limit counts and timing warnings, nothing else. */
+
+:root {
+  --canvas: #fbfbfa;
+  --surface: #ffffff;
+  --surface-sunken: #f7f6f3;
+  --border: #eaeaea;
+  --border-strong: #dedddb;
+  --text: #2f3437;
+  --muted: #787774;
+  --faint: #9b9a97;
+
+  --danger-bg: #fdebec;
+  --danger-text: #9f2f2d;
+  --warn-bg: #fbf3db;
+  --warn-text: #956400;
+  --info-bg: #e1f3fe;
+  --info-text: #1f6c9f;
+
+  --radius-card: 10px;
+  --radius-control: 6px;
+
+  --font-sans: var(--font-huninn), "PingFang TC", "Noto Sans TC",
+    "Microsoft JhengHei", -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", "JetBrains Mono", monospace;
+  /* Headings use the same face; a Latin-only serif reads as foreign here. */
+  --font-serif: var(--font-huninn), "PingFang TC", "Noto Sans TC", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #191918;
+    --surface: #212120;
+    --surface-sunken: #1c1c1b;
+    --border: #302f2d;
+    --border-strong: #3b3a37;
+    --text: #eceae6;
+    --muted: #9d9b95;
+    --faint: #7c7a74;
+
+    --danger-bg: #3a2223;
+    --danger-text: #f2a6a4;
+    --warn-bg: #382f1c;
+    --warn-text: #e3c07a;
+    --info-bg: #1c2f3d;
+    --info-text: #91c7ea;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--text);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Keep focus obvious for keyboard use, but in the palette rather than
+   the browser's default blue. */
+:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.line-input:focus-visible {
+  outline: none;
+}
+
+.line-row:focus-within {
+  background: var(--surface-sunken);
+}
+
+/* ---------- shell ---------- */
+
+.shell {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 16px calc(48px + env(safe-area-inset-bottom));
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: color-mix(in srgb, var(--canvas) 88%, transparent);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--border);
+  /* Full-bleed already: this sits outside .shell, so it must not carry the
+     negative margins that pull an element out of the shell's padding. */
+  padding: 14px 16px;
+  margin: 0 0 20px;
+}
+
+.topbar-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0;
+}
+
+.wordmark span {
+  color: var(--faint);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* ---------- controls ---------- */
+
+.btn {
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-control);
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 40px;
+  transition: background 160ms ease, transform 120ms ease, border-color 160ms ease;
+}
+
+.btn:hover {
+  background: var(--surface-sunken);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: #111111;
+  border-color: #111111;
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: #333333;
+}
+
+.btn-primary:disabled {
+  background: var(--border);
+  border-color: var(--border);
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.btn-quiet {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  padding: 6px 10px;
+  min-height: 34px;
+  font-size: 13px;
+}
+
+.btn-quiet:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-primary {
+    background: #eceae6;
+    border-color: #eceae6;
+    color: #191918;
+  }
+  .btn-primary:hover {
+    background: #ffffff;
+  }
+}
+
+/* ---------- settings ---------- */
+
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 14px 16px;
+  margin-bottom: 20px;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.field input[type="number"] {
+  width: 64px;
+  font-family: var(--font-mono);
+  font-size: 16px; /* >=16px stops iOS zooming on focus */
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.stat {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--faint);
+  letter-spacing: -0.01em;
+}
+
+/* ---------- segmented toggle ---------- */
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.segmented button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  padding: 8px 12px;
+  min-height: 38px;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--border);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--canvas);
+  font-weight: 500;
+}
+
+/* ---------- empty state ---------- */
+
+.dropzone {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 44px 28px;
+  text-align: center;
+  transition: border-color 200ms ease, background 200ms ease;
+}
+
+.dropzone[data-over="true"] {
+  border-color: var(--text);
+  background: var(--surface-sunken);
+}
+
+.dropzone h2 {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+
+.dropzone p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 auto 20px;
+  max-width: 42ch;
+}
+
+.hint {
+  color: var(--faint);
+  font-size: 12.5px;
+  margin-top: 18px;
+}
+
+.dropzone .hint {
+  margin-top: 26px;
+  max-width: 34ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+code.inline {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* ---------- play control ---------- */
+
+.play {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9999px;
+  background: var(--surface);
+  color: var(--muted);
+  padding: 3px 10px 3px 8px;
+  min-height: 30px;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.play:hover {
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.play-icon {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 5px 0 5px 8px;
+  border-color: transparent transparent transparent currentColor;
+}
+
+.play[data-playing="true"] {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--canvas);
+}
+
+/* Playing: the triangle becomes a stop square. */
+.play[data-playing="true"] .play-icon {
+  width: 8px;
+  height: 8px;
+  border: none;
+  background: currentColor;
+  border-radius: 1px;
+}
+
+.play .block-time {
+  color: inherit;
+}
+
+/* ---------- upload panel ---------- */
+
+.panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 24px 20px;
+  margin-bottom: 18px;
+}
+
+.panel-title {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+
+.panel-lead {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 18px;
+}
+
+.dropzone-compact {
+  padding: 24px 18px;
+}
+
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.error-detail {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 8px 0 0;
+  padding: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--danger-text) 8%, transparent);
+  max-height: 140px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------- pipeline steps ---------- */
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  font-size: 14.5px;
+  color: var(--faint);
+  transition: color 200ms ease;
+}
+
+.step + .step {
+  border-top: 1px solid var(--border);
+}
+
+.step-mark {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+}
+
+.step[data-state="done"] {
+  color: var(--muted);
+}
+
+.step[data-state="done"] .step-mark {
+  background: var(--muted);
+  border-color: var(--muted);
+}
+
+.step[data-state="active"] {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.step[data-state="active"] .step-mark {
+  background: var(--text);
+  border-color: var(--text);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.82); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step[data-state="active"] .step-mark {
+    animation: none;
+  }
+}
+
+.step-label {
+  flex: 1;
+}
+
+.step-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 18px;
+  color: var(--faint);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.or-divider::before,
+.or-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ---------- blocks ---------- */
+
+.block {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  margin-bottom: 10px;
+  overflow: hidden;
+}
+
+.block-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* On a very narrow phone the tools drop to a second row rather than
+     breaking a label down the middle. */
+  flex-wrap: wrap;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+
+/* Every part of the header has to survive a narrow phone without
+   wrapping mid-label, so nothing here is allowed to break. */
+.block-index,
+.block-time,
+.block-tools .btn {
+  white-space: nowrap;
+}
+
+.block-index {
+  font-size: 11px;
+  color: var(--faint);
+  letter-spacing: 0.02em;
+}
+
+.block-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: -0.02em;
+}
+
+.block-tools {
+  display: flex;
+  gap: 0;
+}
+
+.block-tools .btn {
+  padding: 5px 7px;
+  font-size: 12px;
+  min-height: 30px;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 600;
+  border-radius: 9999px;
+  padding: 2px 8px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.line-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+}
+
+.line-row + .line-row {
+  border-top: 1px solid var(--border);
+}
+
+/* The mirror and the textarea must lay text out identically, or the
+   underlines drift away from the characters they mark. Every property that
+   affects wrapping or metrics is declared once, for both. */
+.line-field {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+
+.line-mirror,
+.line-input {
+  font-family: var(--font-sans);
+  font-size: 17px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  padding: 4px 0;
+  border: none;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  min-height: 30px;
+  width: 100%;
+}
+
+.line-mirror {
+  color: var(--text);
+  pointer-events: none;
+}
+
+.line-input {
+  position: absolute;
+  inset: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  /* Hidden text, visible caret: the mirror underneath supplies the glyphs. */
+  color: transparent;
+  caret-color: var(--text);
+  overflow: hidden;
+}
+
+.line-input::selection {
+  background: color-mix(in srgb, var(--info-text) 28%, transparent);
+}
+
+/* Characters that carry no timestamp from the alignment - i.e. ones typed
+   during editing. Marked so it is obvious which parts of a caption are no
+   longer backed by the original audio. */
+.line-mirror .untimed {
+  text-decoration: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--warn-text);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.counter {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--faint);
+  min-width: 26px;
+  text-align: right;
+  padding: 7px 0;
+  border-radius: 4px;
+}
+
+.counter[data-over="true"] {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  padding: 7px 6px;
+  font-weight: 600;
+}
+
+.line-divider {
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid var(--border);
+}
+
+.line-divider button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+  padding: 6px 12px;
+  width: 100%;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.line-divider button:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+/* ---------- export sheet ---------- */
+
+.notice {
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--warn-text);
+  border-radius: var(--radius-control);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: 13px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.notice strong {
+  font-weight: 600;
+}
+
+.error {
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--danger-text);
+  border-radius: var(--radius-control);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-size: 13px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+
+.footer-actions {
+  position: sticky;
+  bottom: 0;
+  background: color-mix(in srgb, var(--canvas) 88%, transparent);
+  backdrop-filter: saturate(180%) blur(12px);
+  border-top: 1px solid var(--border);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  margin: 20px -16px 0;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.footer-actions .btn {
+  flex: 1;
+}
+
+@media (min-width: 560px) {
+  .footer-actions .btn {
+    flex: none;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
