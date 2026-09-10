@@ -71,7 +71,7 @@ export async function getPipelineJob(jobId: string): Promise<unknown | null> {
 export async function cancelPipelineJob(jobId: string): Promise<boolean> {
   const response = await callService(`/jobs/${jobId}`, { method: "DELETE" });
   if (!response.ok) return false;
-  const data = await response.json();
+  const data = await response.json().catch(() => ({ cancelled: false }));
   return Boolean(data.cancelled);
 }
 
