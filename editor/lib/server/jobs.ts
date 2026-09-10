@@ -115,6 +115,7 @@ export type StartOptions = {
   fileName: string;
   maxCharsPerLine: number;
   linesPerElement: number;
+  openaiApiKey?: string;
 };
 
 /** How many finished jobs keep their audio around. */
@@ -151,7 +152,12 @@ export function startJob(options: StartOptions): Job {
       // Kept so the editor can play a caption back while you check it.
       "--keep-audio",
     ],
-    { cwd: projectRoot() }
+    {
+      cwd: projectRoot(),
+      env: options.openaiApiKey
+        ? { ...process.env, OPENAI_API_KEY: options.openaiApiKey }
+        : process.env,
+    }
   );
   record.child = child;
 

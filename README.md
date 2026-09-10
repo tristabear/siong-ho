@@ -157,7 +157,7 @@ A job lives in the server's memory, so restarting `npm run dev` mid-run
 loses it; the editor reports that rather than hanging. Nothing is written
 to a database, in keeping with DECISIONS.md #5.
 
-### Word-level timing and CapCut
+### Word-level timing
 
 The SRT is written as UTF-8 **with a byte-order mark**, LF line endings and
 a single trailing newline. The BOM is there because subtitle tools that do
@@ -167,8 +167,3 @@ Chinese text (Big5, GBK) means mojibake or a refused import.
 The SRT export is the deliverable (DECISIONS.md #4). There is also a
 **Word timings** export, a JSON sidecar with per-character timing, because
 standard SRT has no way to carry sub-cue timing.
-
-Be aware: CapCut cannot import per-word timing from an SRT, and its
-per-word caption animations come from its own auto-captions rather than
-from an imported file. The JSON is there for tooling that can consume it,
-not as a route into CapCut.

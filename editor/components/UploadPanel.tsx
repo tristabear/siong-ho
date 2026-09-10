@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getStoredApiKey } from "@/components/ApiKeyGate";
 
 /**
  * Video upload and pipeline progress. Everything here happens in front of
@@ -134,6 +135,8 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
       xhr.current = request;
       request.open("POST", `/api/pipeline?${params}`);
       request.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      const apiKey = getStoredApiKey();
+      if (apiKey) request.setRequestHeader("x-openai-key", apiKey);
 
       request.upload.onprogress = (e) => {
         if (e.lengthComputable) setUploadPercent(Math.round((e.loaded / e.total) * 100));

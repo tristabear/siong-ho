@@ -1,8 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { User } from "@supabase/supabase-js";
 import BlockCard from "@/components/BlockCard";
 import UploadPanel from "@/components/UploadPanel";
+import AuthPanel from "@/components/AuthPanel";
+import ApiKeyGate, { ApiKeyButton } from "@/components/ApiKeyGate";
 import type { CaptionDoc } from "@/lib/document";
 import {
   breakBlockAtLine,
@@ -22,10 +25,18 @@ import { buildSrt, buildWordTimings, findIssues, resolveTimings } from "@/lib/ti
 const STORAGE_KEY = "caption-tool/session@1";
 const DEFAULT_MAX_CHARS = 6;
 
+// How long after the last edit before we auto-save to Supabase.
+const AUTOSAVE_DEBOUNCE_MS = 2000;
+
+type SavedProjectMeta = {
+  id: string;
+  name: string;
+  file_name: string;
+  max_chars_per_line: number;
+  updated_at: string;
+};
+
 function download(filename: string, content: string, mime: string, bom = false) {
-  // Subtitle tools that do not assume UTF-8 will guess an encoding, and for
-  // Chinese text a wrong guess (Big5, GBK) means mojibake or a refused
-  // import. A byte-order mark removes the guess.
   const parts = bom ? ["﻿", content] : [content];
   const blob = new Blob(parts, { type: mime });
   const url = URL.createObjectURL(blob);
@@ -38,8 +49,6 @@ function download(filename: string, content: string, mime: string, bom = false) 
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-/** Rebuild ids on restore so a resumed session can never collide with
- *  ids minted later in this one. */
 function rehydrate(doc: CaptionDoc): CaptionDoc {
   return doc.map((b) => makeBlock(b.lines.map((l) => makeLine(l.tokens))));
 }
@@ -53,17 +62,30 @@ export default function Page() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [playingBlock, setPlayingBlock] = useState<string | null>(null);
 
+  // Auth + project persistence
+  const [user, setUser] = useState<User | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
+
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [projects, setProjects] = useState<SavedProjectMeta[]>([]);
+  const [showProjects, setShowProjects] = useState(false);
+
   const caretRef = useRef<Caret | null>(null);
   const inputs = useRef(new Map<string, HTMLTextAreaElement>());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopAtRef = useRef<number | null>(null);
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Refs so the autosave callback always reads the latest value without being
+  // added to the effect's dependency array (which would cause infinite loops).
+  const projectIdRef = useRef<string | null>(null);
+  const userRef = useRef<User | null>(null);
 
   const registerRef = useCallback((lineId: string, el: HTMLTextAreaElement | null) => {
     if (el) inputs.current.set(lineId, el);
     else inputs.current.delete(lineId);
   }, []);
 
-  // Resume the last session. Local only - nothing leaves the device.
+  // Resume the last session from localStorage.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
@@ -73,6 +95,7 @@ export default function Page() {
         setDoc(rehydrate(saved.doc));
         setFileName(saved.fileName ?? "captions");
         setMaxChars(saved.maxChars ?? DEFAULT_MAX_CHARS);
+        if (saved.projectId) setProjectId(saved.projectId);
         setRestored(true);
       }
     } catch {
@@ -80,16 +103,63 @@ export default function Page() {
     }
   }, []);
 
+  // Persist to localStorage on every change.
   useEffect(() => {
     if (!doc) return;
     try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({ doc, fileName, maxChars })
-      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ doc, fileName, maxChars, projectId }));
     } catch {
-      /* quota or private mode - editing still works, just no resume */
+      /* quota or private mode */
     }
+  }, [doc, fileName, maxChars, projectId]);
+
+  // Keep refs in sync so autosave always reads the latest values.
+  useEffect(() => { projectIdRef.current = projectId; }, [projectId]);
+  useEffect(() => { userRef.current = user; }, [user]);
+
+  // Load project list when user logs in.
+  useEffect(() => {
+    if (!user) { setProjects([]); return; }
+    fetch("/api/projects")
+      .then((r) => r.json())
+      .then((data) => { if (Array.isArray(data)) setProjects(data); })
+      .catch(() => {});
+  }, [user]);
+
+  // Auto-save to Supabase when doc changes (logged-in users only).
+  useEffect(() => {
+    if (!doc) return;
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    autosaveTimer.current = setTimeout(() => {
+      if (!userRef.current) return;
+      const currentProjectId = projectIdRef.current;
+      setSaveStatus("saving");
+      fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: currentProjectId ?? undefined,
+          name: fileName,
+          file_name: fileName,
+          elements: doc,
+          max_chars_per_line: maxChars,
+        }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.id && !currentProjectId) {
+            projectIdRef.current = data.id;
+            setProjectId(data.id);
+            setProjects((prev) => [
+              { id: data.id, name: fileName, file_name: fileName, max_chars_per_line: maxChars, updated_at: new Date().toISOString() },
+              ...prev,
+            ]);
+          }
+          setSaveStatus("saved");
+          setTimeout(() => setSaveStatus("idle"), 2000);
+        })
+        .catch(() => setSaveStatus("error"));
+    }, AUTOSAVE_DEBOUNCE_MS);
   }, [doc, fileName, maxChars]);
 
   // Put the caret where the structural edit says it belongs.
@@ -119,7 +189,6 @@ export default function Page() {
 
   const untimedCount = issues.filter((i) => i.kind === "derived").length;
 
-  /** Handoff from the video pipeline into the editor below. */
   const handlePipelineElements = useCallback(
     (elements: unknown, name: string, audio: string | null) => {
       if (!isElementJson(elements)) {
@@ -131,13 +200,34 @@ export default function Page() {
       setFileName(name);
       setAudioUrl(audio);
       setRestored(false);
+      setProjectId(null); // new pipeline run = new project
     },
     []
   );
 
-  /** Play just this caption's span, then stop. The audio lives on the
-   *  server for the current run only, so it is offered when present and
-   *  simply absent after a restored session. */
+  async function loadProject(id: string) {
+    setShowProjects(false);
+    const res = await fetch(`/api/projects/${id}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!isElementJson(data.elements)) return;
+    setDoc(rehydrate(docFromElements(data.elements)));
+    setFileName(data.file_name);
+    setMaxChars(data.max_chars_per_line ?? DEFAULT_MAX_CHARS);
+    setProjectId(data.id);
+    setAudioUrl(null);
+    setRestored(false);
+    setError(null);
+  }
+
+  async function deleteProject(id: string) {
+    await fetch(`/api/projects?id=${id}`, { method: "DELETE" });
+    setProjects((prev) => prev.filter((p) => p.id !== id));
+    if (projectId === id) {
+      setProjectId(null);
+    }
+  }
+
   const playBlock = useCallback(
     (blockId: string, start: number, end: number) => {
       const el = audioRef.current;
@@ -160,16 +250,13 @@ export default function Page() {
 
   const startOver = useCallback(() => {
     if (!window.confirm("要放棄目前的字幕，重新上傳影片嗎？")) return;
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* nothing to clean up */
-    }
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ok */ }
     setDoc(null);
     setError(null);
     setAudioUrl(null);
     setPlayingBlock(null);
     setRestored(false);
+    setProjectId(null);
   }, []);
 
   const handleChangeText = useCallback((lineId: string, nextText: string) => {
@@ -182,17 +269,14 @@ export default function Page() {
     });
   }, []);
 
-  const handleSplit = useCallback(
-    (lineId: string, tokenIndex: number) => {
-      setDoc((current) => {
-        if (!current) return current;
-        const result = splitLine(current, lineId, tokenIndex);
-        caretRef.current = result.caret;
-        return result.doc;
-      });
-    },
-    []
-  );
+  const handleSplit = useCallback((lineId: string, tokenIndex: number) => {
+    setDoc((current) => {
+      if (!current) return current;
+      const result = splitLine(current, lineId, tokenIndex);
+      caretRef.current = result.caret;
+      return result.doc;
+    });
+  }, []);
 
   const handleMergeBackwards = useCallback((lineId: string) => {
     setDoc((current) => {
@@ -226,18 +310,30 @@ export default function Page() {
     );
   }, [doc, fileName]);
 
+  const saveLabel =
+    saveStatus === "saving" ? "儲存中…" :
+    saveStatus === "saved"  ? "已儲存 ✓" :
+    saveStatus === "error"  ? "儲存失敗" : null;
+
   return (
     <>
       <div className="topbar">
         <div className="topbar-inner">
           <h1 className="wordmark">字幕編輯器</h1>
-          {doc && (
-            <div className="actions">
-              <button type="button" className="btn" onClick={startOver}>
-                換一支影片
-              </button>
-            </div>
-          )}
+          <div className="topbar-right">
+            {doc && (
+              <div className="actions">
+                {user && saveLabel && (
+                  <span className="save-status">{saveLabel}</span>
+                )}
+                <button type="button" className="btn" onClick={startOver}>
+                  換一支影片
+                </button>
+              </div>
+            )}
+            <ApiKeyButton />
+            <AuthPanel onAuthChange={setUser} />
+          </div>
         </div>
       </div>
 
@@ -263,11 +359,57 @@ export default function Page() {
         {error && <p className="error">{error}</p>}
 
         {!doc && (
-          <UploadPanel
-            maxCharsPerLine={maxChars}
-            linesPerElement={2}
-            onElements={handlePipelineElements}
-          />
+          <>
+            <ApiKeyGate>
+              <UploadPanel
+                maxCharsPerLine={maxChars}
+                linesPerElement={2}
+                onElements={handlePipelineElements}
+              />
+            </ApiKeyGate>
+
+            {user && projects.length > 0 && (
+              <section className="panel">
+                <div className="panel-header">
+                  <h2 className="panel-title">過去的專案</h2>
+                  <button
+                    type="button"
+                    className="btn btn-quiet"
+                    onClick={() => setShowProjects((v) => !v)}
+                  >
+                    {showProjects ? "收起" : `顯示 ${projects.length} 個`}
+                  </button>
+                </div>
+                {showProjects && (
+                  <ul className="project-list">
+                    {projects.map((p) => (
+                      <li key={p.id} className="project-item">
+                        <button
+                          type="button"
+                          className="project-name"
+                          onClick={() => loadProject(p.id)}
+                        >
+                          {p.name}
+                          <span className="project-date">
+                            {new Date(p.updated_at).toLocaleDateString("zh-TW")}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-quiet btn-danger btn-sm"
+                          onClick={() => {
+                            if (window.confirm(`刪除「${p.name}」？`)) deleteProject(p.id);
+                          }}
+                        >
+                          刪除
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            )}
+          </>
         )}
 
         {doc && (
@@ -288,7 +430,6 @@ export default function Page() {
                 {overLimitCount > 0 && ` · ${overLimitCount} 行超過`}
               </span>
             </div>
-
 
             {restored && (
               <p className="notice">

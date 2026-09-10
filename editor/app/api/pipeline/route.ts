@@ -66,6 +66,8 @@ export async function POST(request: Request) {
     );
   }
 
+  const openaiApiKey = request.headers.get("x-openai-key") ?? undefined;
+
   const id = randomUUID();
   const job = startJob({
     id,
@@ -74,6 +76,7 @@ export async function POST(request: Request) {
     fileName: displayName.replace(/\.[^.]+$/, "") || "captions",
     maxCharsPerLine,
     linesPerElement,
+    openaiApiKey,
   });
 
   return Response.json({ jobId: job.id, stage: job.stage }, { status: 202 });

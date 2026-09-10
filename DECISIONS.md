@@ -24,9 +24,23 @@ of these needs to change, that's a deliberate conversation, not a default.
    applications (e.g. VLLO), not this project. Do not build a
    styling/rendering pipeline here.
 
-5. **Keep the project simple and local-first.**
-   No databases, no authentication, no cloud deployment, no unrelated
-   infrastructure — unless explicitly requested in a later milestone.
+5. ~~**Keep the project simple and local-first.**~~
+   ~~No databases, no authentication, no cloud deployment, no unrelated~~
+   ~~infrastructure — unless explicitly requested in a later milestone.~~
+   Superseded by decision #7 below (explicit request, September 2026).
 
 6. **Each milestone must be tested before proceeding to the next.**
    Don't stack unverified milestones on top of each other.
+
+7. **Auth via Supabase; projects and glossary are persisted per user.**
+   Users log in with Google or email magic link. Each user's projects
+   (elements JSON + transcript JSON) and their glossary are stored in
+   Supabase. The editor still works without login (localStorage session),
+   but saved projects require an account.
+
+8. **OpenAI API keys are the user's responsibility and stay in the browser.**
+   The app uses a BYOK (Bring Your Own Key) model. Each user enters their
+   own OpenAI key, which is stored only in browser localStorage and sent
+   per-request in a header. The key is never written to any database.
+   Replicate is used for WhisperX alignment; that cost is absorbed by the
+   operator (small at typical usage).
