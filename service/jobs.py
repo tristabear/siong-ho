@@ -23,6 +23,20 @@ from transcribe import (
 
 MAX_CONCURRENT_JOBS = 3
 
+# align_words (WhisperX) and chunk_transcript (the two CKIP drivers) all run
+# against process-wide cached model objects — see get_align_model() in
+# transcribe.py and _get_ws_driver()/_get_pos_driver() in chunker.py. Up to
+# MAX_CONCURRENT_JOBS jobs can be mid-pipeline at once, each calling into
+# these stages from its own asyncio.to_thread() thread, and concurrent
+# PyTorch forward passes against one shared model object are not a
+# documented-safe pattern. This semaphore serializes only those two stages
+# across jobs; extract_audio and transcribe_text don't touch the shared
+# models and stay fully concurrent. In effect MAX_CONCURRENT_JOBS becomes a
+# queue depth for the ML-heavy stages rather than true parallelism — an
+# honest trade-off given the shared model state, and the Fly box only has 2
+# shared vCPUs anyway.
+_ML_STAGE_LOCK = asyncio.Semaphore(1)
+
 
 class CapacityError(Exception):
     """Raised when the service is already running MAX_CONCURRENT_JOBS —
@@ -71,6 +85,17 @@ class JobStore:
     # forever.
     MAX_KEPT_JOBS = 2
 
+    # Error/cancelled jobs already have their work dir deleted immediately
+    # in _run()'s finally block — they hold no audio and reclaim no disk
+    # space by being pruned. They must NOT compete with audio-holding jobs
+    # for the same MAX_KEPT_JOBS budget: two unrelated failed uploads
+    # finishing after a third user's successful job would otherwise evict
+    # that job's still-needed, still-playable audio purely on recency,
+    # while that user is actively editing. Their job *records* (small,
+    # disk-free) still get a budget so the dict doesn't grow forever, just
+    # a much more generous one since keeping one costs nothing but memory.
+    MAX_KEPT_FAILED_JOBS = 50
+
     def __init__(self):
         self._jobs: dict[str, Job] = {}
         self._active = 0
@@ -103,12 +128,16 @@ class JobStore:
         return job
 
     def _prune_old_jobs(self, keep_id: str) -> None:
-        finished = sorted(
-            (j for j in self._jobs.values() if j.id != keep_id and (not j.task or j.task.done())),
-            key=lambda j: j.updated_at,
-            reverse=True,
+        finished = [
+            j for j in self._jobs.values() if j.id != keep_id and (not j.task or j.task.done())
+        ]
+        with_audio = sorted(
+            (j for j in finished if j.audio_path is not None), key=lambda j: j.updated_at, reverse=True
         )
-        for job in finished[self.MAX_KEPT_JOBS :]:
+        without_audio = sorted(
+            (j for j in finished if j.audio_path is None), key=lambda j: j.updated_at, reverse=True
+        )
+        for job in with_audio[self.MAX_KEPT_JOBS :] + without_audio[self.MAX_KEPT_FAILED_JOBS :]:
             shutil.rmtree(job.work_dir, ignore_errors=True)
             del self._jobs[job.id]
 
@@ -146,15 +175,17 @@ class JobStore:
             )
 
             job.stage, job.message = "align", "Aligning word timestamps"
-            words = await asyncio.to_thread(align_words, str(audio_path), text, duration, None)
+            async with _ML_STAGE_LOCK:
+                words = await asyncio.to_thread(align_words, str(audio_path), text, duration, None)
 
             job.stage, job.message = "glossary", "Applying glossary corrections"
             transcript = apply_glossary({"language": LANGUAGE, "text": text, "words": words}, glossary)
 
             job.stage, job.message = "chunk", "Grouping into captions"
-            elements = await asyncio.to_thread(
-                chunk_transcript, transcript, max_chars_per_line, lines_per_element, DEFAULT_BREAK_STRATEGY
-            )
+            async with _ML_STAGE_LOCK:
+                elements = await asyncio.to_thread(
+                    chunk_transcript, transcript, max_chars_per_line, lines_per_element, DEFAULT_BREAK_STRATEGY
+                )
 
             job.elements = elements
             job.audio_path = audio_path
