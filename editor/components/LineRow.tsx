@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Line } from "@/lib/tokens";
 import { lineText, tokenIndexFromStringIndex } from "@/lib/tokens";
 
@@ -26,7 +26,14 @@ export default function LineRow({
   const ref = useRef<HTMLTextAreaElement | null>(null);
   const mirror = useRef<HTMLDivElement | null>(null);
   const composing = useRef(false);
-  const text = lineText(line);
+  // While an IME composition is in progress we don't commit to document
+  // state (see below), but the textarea stays a controlled element - React
+  // reapplies its last-rendered value on every native input event, which
+  // would otherwise silently revert each keystroke of the composition. This
+  // mirrors the live DOM text back into the controlled value so React has
+  // nothing to revert.
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? lineText(line);
   const count = line.tokens.length;
   const over = count > maxChars;
 
@@ -46,11 +53,13 @@ export default function LineRow({
             characters with no source timing can be marked individually -
             something a textarea cannot do on its own. */}
         <div className="line-mirror" ref={mirror} aria-hidden="true">
-          {line.tokens.map((tk, i) => (
-            <span key={i} className={tk.s === null ? "untimed" : undefined}>
-              {tk.t}
-            </span>
-          ))}
+          {draft !== null
+            ? draft
+            : line.tokens.map((tk, i) => (
+                <span key={i} className={tk.s === null ? "untimed" : undefined}>
+                  {tk.t}
+                </span>
+              ))}
           {"​"}
         </div>
         <textarea
@@ -72,11 +81,16 @@ export default function LineRow({
           }}
           onCompositionEnd={(e) => {
             composing.current = false;
-            onChangeText(line.id, e.currentTarget.value);
+            const value = e.currentTarget.value;
+            setDraft(null);
+            onChangeText(line.id, value);
           }}
           onChange={(e) => {
-            if (composing.current) return;
             const value = e.currentTarget.value;
+            if (composing.current) {
+              setDraft(value);
+              return;
+            }
             if (value.includes("\n")) {
               onPasteMultiline(line.id, value);
               return;
