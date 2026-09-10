@@ -97,8 +97,24 @@ def get_duration_seconds(audio_path: str) -> float:
     return float(result.stdout.strip())
 
 
-def transcribe_text(audio_path: str, model: str, initial_prompt: str) -> str:
-    client = OpenAI()
+_align_model_cache: dict[Optional[str], tuple] = {}
+
+
+def get_align_model(align_model_name: Optional[str]):
+    """Load-and-cache the WhisperX alignment model, keyed by the override
+    name so a long-lived process only pays the load cost once per model
+    it's actually asked for."""
+    if align_model_name not in _align_model_cache:
+        _align_model_cache[align_model_name] = whisperx.load_align_model(
+            language_code=LANGUAGE, device=ALIGN_DEVICE, model_name=align_model_name
+        )
+    return _align_model_cache[align_model_name]
+
+
+def transcribe_text(
+    audio_path: str, model: str, initial_prompt: str, api_key: Optional[str] = None
+) -> str:
+    client = OpenAI(api_key=api_key)
     with open(audio_path, "rb") as f:
         response = client.audio.transcriptions.create(
             model=model,
@@ -115,9 +131,7 @@ def align_words(
 ) -> list[dict]:
     """Force-align `text` onto the audio via WhisperX's alignment stage
     only - its own ASR/transcription step is never invoked."""
-    align_model, align_metadata = whisperx.load_align_model(
-        language_code=LANGUAGE, device=ALIGN_DEVICE, model_name=align_model_name
-    )
+    align_model, align_metadata = get_align_model(align_model_name)
     audio = whisperx.load_audio(audio_path)
     segments = [{"start": 0.0, "end": duration, "text": text}]
     result = whisperx.align(segments, align_model, align_metadata, audio, ALIGN_DEVICE)
