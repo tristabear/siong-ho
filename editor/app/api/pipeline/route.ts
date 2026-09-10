@@ -24,9 +24,13 @@ export async function POST(request: Request) {
 
   const rateLimit = await checkRateLimit(request);
   if (!rateLimit.success) {
+    const headers: HeadersInit | undefined =
+      rateLimit.retryAfterSeconds !== undefined
+        ? { "Retry-After": String(rateLimit.retryAfterSeconds) }
+        : undefined;
     return Response.json(
       { error: "Too many uploads from this address. Try again later." },
-      { status: 429 }
+      { status: 429, headers }
     );
   }
 
