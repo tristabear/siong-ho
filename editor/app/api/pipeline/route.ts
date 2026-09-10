@@ -1,4 +1,5 @@
 import { PipelineServiceError, startPipelineJob } from "@/lib/server/pipeline-client";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,6 +20,14 @@ export async function POST(request: Request) {
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (!contentLength || contentLength > MAX_UPLOAD_BYTES) {
     return Response.json({ error: "File is missing or too large (max 500MB)." }, { status: 413 });
+  }
+
+  const rateLimit = await checkRateLimit(request);
+  if (!rateLimit.success) {
+    return Response.json(
+      { error: "Too many uploads from this address. Try again later." },
+      { status: 429 }
+    );
   }
 
   const openaiApiKey = request.headers.get("x-openai-key");
