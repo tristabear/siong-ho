@@ -23,6 +23,13 @@ export async function GET(_request: Request, { params }: Context) {
 
 export async function DELETE(_request: Request, { params }: Context) {
   const { jobId } = await params;
-  const cancelled = await cancelPipelineJob(jobId);
-  return Response.json({ cancelled });
+  try {
+    const cancelled = await cancelPipelineJob(jobId);
+    return Response.json({ cancelled });
+  } catch (err) {
+    if (err instanceof PipelineServiceError) {
+      return Response.json({ error: err.message }, { status: err.status });
+    }
+    throw err;
+  }
 }
