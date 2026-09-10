@@ -68,6 +68,12 @@ pip install -r requirements.txt
 First run downloads the alignment model (~1.2GB) and the CKIP segmentation
 and part-of-speech models (~400MB each) into `~/.cache/huggingface/hub`.
 
+Run the Python test suite with:
+
+```bash
+pip install -r requirements-dev.txt && python -m pytest
+```
+
 **Editor** — no build tooling beyond Node:
 
 ```bash
@@ -81,15 +87,47 @@ The interface is in Traditional Chinese and set in jf open 粉圓
 (`editor/app/fonts/`), converted to woff2 (4.9MB → 2.2MB) so it is not a
 painful download on a phone.
 
-The server finds the Python side at `../venv/bin/python` and `../pipeline.py`
-relative to `editor/`. Override with `CAPTION_TOOL_PYTHON` and
-`CAPTION_TOOL_ROOT` if your layout differs; the upload panel reports a clear
-message if it cannot find them.
+The editor talks to the pipeline over HTTP (see Deployment below) rather
+than running it as a local subprocess. To develop against a local pipeline
+instead of the hosted Fly.io one, run the service alongside the editor:
+
+```bash
+source venv/bin/activate
+export PIPELINE_SHARED_SECRET=dev-secret   # any string; the service rejects requests without one
+uvicorn service.main:app --reload --port 8080   # from the repo root
+```
+
+Then in `editor/.env.local`, set `PIPELINE_SERVICE_URL=http://localhost:8080`
+and `PIPELINE_SHARED_SECRET=dev-secret` to match.
 
 To reach the app from a phone, its LAN address must be listed in
 `allowedDevOrigins` in [editor/next.config.ts](editor/next.config.ts) —
 otherwise Next blocks the dev resources and the page loads unstyled. Update
 it if your machine's address changes.
+
+## Deployment
+
+The editor (Next.js) and the pipeline (audio extraction, transcription,
+alignment, chunking) deploy separately:
+
+- **Pipeline service** — deploys to Fly.io from the Dockerfile at the
+  repo root. See `fly.toml`. Requires `PIPELINE_SHARED_SECRET` set via
+  `fly secrets set`.
+- **Editor** — deploys to Vercel from `editor/`. Requires these env vars
+  in the Vercel project settings:
+  - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` — from
+    the Supabase project's Settings → API.
+  - `PIPELINE_SERVICE_URL` — the Fly.io app's URL (e.g.
+    `https://caption-tool-pipeline.fly.dev`).
+  - `PIPELINE_SHARED_SECRET` — must match what was set on the Fly.io
+    side.
+  - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — from an
+    Upstash Redis database (free tier), for IP-based rate limiting on
+    pipeline uploads. Without these, rate limiting silently no-ops —
+    fine for local dev, not for production.
+
+Add the production URL's `/auth/callback` to Supabase's allowed redirect
+URLs before the first production login.
 
 ## How captions are broken up
 
@@ -144,18 +182,27 @@ the timecode instead.
 Editing itself happens entirely in the browser, and work in progress is kept
 in `localStorage` so a phone refresh does not lose edits.
 
-### What leaves your machine
+### Where your video and key go
 
-Uploading a **video** sends it to the local Next.js server, which saves it
-to a temp directory and processes it there. During that run the extracted
-audio is sent to **OpenAI** for transcription, which is what
-`transcribe.py` has always done. Everything else — alignment, glossary,
-chunking — runs on your machine, and the temp directory (including the
-uploaded video) is deleted as soon as the job finishes or is cancelled.
+Uploading a **video** sends it, via the Next.js editor, to the pipeline
+service — a self-hosted instance on Fly.io, operated by whoever runs this
+app, not a third party. It's saved to a temp directory there and processed
+in full: audio extraction, alignment, glossary, and chunking all run on
+that service. Its temp directory (including the uploaded video) is deleted
+as soon as the job finishes or is cancelled — see DECISIONS.md #8.
 
-A job lives in the server's memory, so restarting `npm run dev` mid-run
-loses it; the editor reports that rather than hanging. Nothing is written
-to a database, in keeping with DECISIONS.md #5.
+The extracted audio is separately sent to **OpenAI** for transcription
+using **your own OpenAI API key** (BYOK — see DECISIONS.md #8), which is
+what `transcribe.py` has always done. Your key is stored only in browser
+`localStorage` and sent per-request in a header; it is never written to
+any database.
+
+A job's state lives on the pipeline service, not in the Next.js dev
+server, so restarting `npm run dev` no longer loses an in-flight job. If
+the pipeline service itself is unreachable, the editor reports that
+rather than hanging. Job data (video, transcript, audio) is never written
+to a database — only saved projects and the glossary are, per
+DECISIONS.md #7.
 
 ### Word-level timing
 

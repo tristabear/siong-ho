@@ -21,3 +21,7 @@ nltk
 
 # --- chunker.py: CKIP Transformers word segmentation ---
 ckip-transformers
+
+# --- service/: hosted pipeline API (see docs/superpowers/specs/2026-09-10-hosted-pipeline-migration-design.md) ---
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0

@@ -1,25 +1,10 @@
-import { createWriteStream } from "node:fs";
-import { mkdtemp } from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { Readable } from "node:stream";
-import { pipeline as streamPipeline } from "node:stream/promises";
-import { randomUUID } from "node:crypto";
-
-import { checkEnvironment, startJob } from "@/lib/server/jobs";
+import { PipelineServiceError, startPipelineJob } from "@/lib/server/pipeline-client";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ALLOWED_EXTENSIONS = new Set([
-  ".mov", ".mp4", ".m4v", ".avi", ".mkv", ".webm", ".mpg", ".mpeg",
-  ".mp3", ".m4a", ".wav", ".aac", ".flac", ".ogg",
-]);
-
-function safeExtension(name: string): string {
-  const ext = path.extname(name).toLowerCase();
-  return ALLOWED_EXTENSIONS.has(ext) ? ext : ".mp4";
-}
+const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
 
 function clampInt(value: string | null, fallback: number, min: number, max: number): number {
   const parsed = Number(value);
@@ -27,57 +12,51 @@ function clampInt(value: string | null, fallback: number, min: number, max: numb
   return Math.min(max, Math.max(min, Math.round(parsed)));
 }
 
-/**
- * Accepts the video as a raw request body rather than multipart form data,
- * so it can be streamed straight to disk. A video is easily hundreds of
- * megabytes and buffering one in memory to parse a form would be wasteful
- * and slow.
- */
 export async function POST(request: Request) {
-  const problem = checkEnvironment();
-  if (problem) {
-    return Response.json({ error: problem }, { status: 500 });
-  }
-
   if (!request.body) {
     return Response.json({ error: "No file was uploaded." }, { status: 400 });
   }
 
-  const url = new URL(request.url);
-  // Only the extension is taken from the client's filename; the path
-  // itself is always one we generate.
-  const rawName = url.searchParams.get("filename") ?? "video";
-  const displayName = path.basename(rawName).slice(0, 200) || "video";
-  const maxCharsPerLine = clampInt(url.searchParams.get("maxCharsPerLine"), 6, 1, 40);
-  const linesPerElement = clampInt(url.searchParams.get("linesPerElement"), 2, 1, 6);
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (!contentLength || contentLength > MAX_UPLOAD_BYTES) {
+    return Response.json({ error: "File is missing or too large (max 500MB)." }, { status: 413 });
+  }
 
-  const workDir = await mkdtemp(path.join(os.tmpdir(), "caption-tool-"));
-  const videoPath = path.join(workDir, `input${safeExtension(displayName)}`);
-
-  try {
-    await streamPipeline(
-      Readable.fromWeb(request.body as Parameters<typeof Readable.fromWeb>[0]),
-      createWriteStream(videoPath)
-    );
-  } catch (err) {
+  const rateLimit = await checkRateLimit(request);
+  if (!rateLimit.success) {
+    const headers: HeadersInit | undefined =
+      rateLimit.retryAfterSeconds !== undefined
+        ? { "Retry-After": String(rateLimit.retryAfterSeconds) }
+        : undefined;
     return Response.json(
-      { error: "The upload did not complete.", detail: String(err) },
-      { status: 400 }
+      { error: "Too many uploads from this address. Try again later." },
+      { status: 429, headers }
     );
   }
 
-  const openaiApiKey = request.headers.get("x-openai-key") ?? undefined;
+  const openaiApiKey = request.headers.get("x-openai-key");
+  if (!openaiApiKey) {
+    return Response.json({ error: "Missing OpenAI API key." }, { status: 400 });
+  }
 
-  const id = randomUUID();
-  const job = startJob({
-    id,
-    videoPath,
-    workDir,
-    fileName: displayName.replace(/\.[^.]+$/, "") || "captions",
-    maxCharsPerLine,
-    linesPerElement,
-    openaiApiKey,
-  });
+  const url = new URL(request.url);
+  const rawName = url.searchParams.get("filename") ?? "video";
+  const filename = rawName.slice(0, 200) || "video";
+  const maxCharsPerLine = clampInt(url.searchParams.get("maxCharsPerLine"), 6, 1, 40);
+  const linesPerElement = clampInt(url.searchParams.get("linesPerElement"), 2, 1, 6);
 
-  return Response.json({ jobId: job.id, stage: job.stage }, { status: 202 });
+  try {
+    const job = await startPipelineJob(
+      request.body,
+      contentLength,
+      { filename, maxCharsPerLine, linesPerElement },
+      openaiApiKey
+    );
+    return Response.json(job, { status: 202 });
+  } catch (err) {
+    if (err instanceof PipelineServiceError) {
+      return Response.json({ error: err.message }, { status: err.status });
+    }
+    throw err;
+  }
 }
