@@ -1,4 +1,5 @@
 import asyncio
+import shutil
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -65,7 +66,7 @@ async def start_job(
         async for chunk in request.stream():
             size += len(chunk)
             if size > MAX_UPLOAD_BYTES:
-                video_path.unlink(missing_ok=True)
+                shutil.rmtree(work_dir, ignore_errors=True)
                 raise HTTPException(status_code=413, detail="File too large.")
             f.write(chunk)
 
@@ -79,6 +80,7 @@ async def start_job(
             lines_per_element=max(1, min(6, linesPerElement)),
         )
     except CapacityError:
+        shutil.rmtree(work_dir, ignore_errors=True)
         raise HTTPException(status_code=429, detail="Busy processing other videos — try again shortly.")
 
     return JSONResponse({"jobId": job.id, "stage": job.stage}, status_code=202)
