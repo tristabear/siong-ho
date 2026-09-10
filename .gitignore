@@ -9,3 +9,6 @@ __pycache__/
 transcript.json
 elements.json
 *_audio.mp3
+
+# local git worktrees (superpowers subagent-driven-development)
+.worktrees/
