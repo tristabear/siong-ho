@@ -93,6 +93,18 @@ Combined footprint (align model ~1.2GB + CKIP segmenter/POS tagger
 ~800MB + torch overhead) needs a real memory budget: a 2–4GB Fly.io
 instance (~$15–30/mo), not a minimal free-tier box.
 
+**Why always-on rather than scale-to-zero:** two problems, not one.
+First, a cold-started container has to load both multi-GB models into
+memory before it can process anything — plausibly 10–30+ seconds of
+"starting..." on the first request after any idle period, even with
+weights already on local disk (see the Docker note below). Second, and
+more subtly: Fly's autostop-when-idle judges idleness by open proxy
+connections, not by whether a background task is still running. A job
+processing as a fire-and-forget background task with no open HTTP
+connection can look idle to Fly and get stopped mid-run, silently
+killing it. Avoiding both means paying for the box even when nobody's
+using it, which the cost estimate above already assumes.
+
 ## Security
 
 Decision (explicitly revisited during design): **the pipeline stays
@@ -107,6 +119,12 @@ login" — so abuse defenses can't rely on authenticated identity. Layers:
 2. **IP-based rate limiting** at the Next.js proxy via Upstash Redis
    (`@upstash/ratelimit`, free tier sufficient at this scale) — e.g. 3
    pipeline starts per IP per hour, tunable after real usage data.
+   (Upstash is a hosted Redis — a small, fast key-value store — billed
+   per-request rather than requiring its own always-on server, which is
+   the point: a Vercel serverless function can't remember "how many
+   requests has this IP made in the last hour" on its own, since it
+   doesn't stay running between requests. Upstash is just where that
+   counter lives.)
 3. **Global concurrency cap** on the Fly box itself, sized to its
    RAM/CPU budget — returns 429 past that limit regardless of source IP,
    the backstop against distributed abuse that per-IP limits miss.
@@ -153,6 +171,14 @@ introduced by the network hop:
 - Fly.io instance sizing — start at 2GB, watch memory headroom under a
   real job, size up if the align model’s peak usage runs close to the
   limit.
-- Whether to bake the align/CKIP model weights into the Docker image at
-  build time (avoids a slow first-request download) — recommended, worth
-  confirming Fly.io's image size limits accommodate it.
+- Bake the align/CKIP model weights into the Docker image at build time:
+  recommended. A Docker image is the packaged snapshot (OS, Python,
+  libraries) Fly.io runs the service from; normally the ~2GB of model
+  weights would only download the first time the running service needs
+  them, same as the local setup today. Downloading them once during
+  `docker build` instead means they're already on disk before the
+  container is ever deployed — no network download in the critical path,
+  consistent with staying always-on. Costs a bigger image (~2GB more)
+  and a slightly slower `fly deploy`, a one-time cost per deploy, not
+  something a user ever waits on. Worth confirming Fly.io's image size
+  limits accommodate it.
