@@ -62,27 +62,40 @@ async def start_job(
     work_dir = Path(tempfile.mkdtemp(prefix="caption-tool-"))
     video_path = work_dir / f"input{_safe_extension(filename)}"
 
-    size = 0
-    with open(video_path, "wb") as f:
-        async for chunk in request.stream():
-            size += len(chunk)
-            if size > MAX_UPLOAD_BYTES:
-                shutil.rmtree(work_dir, ignore_errors=True)
-                raise HTTPException(status_code=413, detail="File too large.")
-            f.write(chunk)
-
+    # Nothing owns work_dir until job_store.start() returns a Job (which
+    # takes over its lifecycle in jobs.py). Until then EVERY failure path
+    # has to remove it here, or the directory leaks for the life of the
+    # machine: the oversize/capacity rejections below, a disk error, and
+    # above all a client disconnecting mid-upload — Starlette's
+    # Request.stream() raises starlette.requests.ClientDisconnect when the
+    # ASGI server reports an "http.disconnect", and a phone losing signal
+    # part-way through a 500MB upload is an entirely routine event.
+    # BaseException (not Exception) so a cancelled request cleans up too.
     try:
-        job = job_store.start(
-            video_path=video_path,
-            work_dir=work_dir,
-            file_name=Path(filename).stem or "captions",
-            openai_api_key=openai_key,
-            max_chars_per_line=max(1, min(40, maxCharsPerLine)),
-            lines_per_element=max(1, min(6, linesPerElement)),
-        )
-    except CapacityError:
+        size = 0
+        with open(video_path, "wb") as f:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > MAX_UPLOAD_BYTES:
+                    raise HTTPException(status_code=413, detail="File too large.")
+                f.write(chunk)
+
+        try:
+            job = job_store.start(
+                video_path=video_path,
+                work_dir=work_dir,
+                file_name=Path(filename).stem or "captions",
+                openai_api_key=openai_key,
+                max_chars_per_line=max(1, min(40, maxCharsPerLine)),
+                lines_per_element=max(1, min(6, linesPerElement)),
+            )
+        except CapacityError as exc:
+            raise HTTPException(
+                status_code=429, detail="Busy processing other videos — try again shortly."
+            ) from exc
+    except BaseException:
         shutil.rmtree(work_dir, ignore_errors=True)
-        raise HTTPException(status_code=429, detail="Busy processing other videos — try again shortly.")
+        raise
 
     return JSONResponse({"jobId": job.id, "stage": job.stage}, status_code=202)
 
@@ -110,13 +123,20 @@ async def job_audio(job_id: str, request: Request):
             headers={"Accept-Ranges": "bytes", "Cache-Control": "no-store"},
         )
 
-    match = re.match(r"bytes=(\d*)-(\d*)", range_header.strip())
+    # fullmatch + a required start offset: anything this does NOT support —
+    # a suffix range ("bytes=-500", the last 500 bytes), multiple ranges, a
+    # non-byte unit — must fall through to 416 rather than be silently
+    # misread. An unanchored `(\d*)-` matched "bytes=-500" with an empty
+    # start group and served the WHOLE file under a 206 claiming a range,
+    # which the client has no way to detect.
+    unsatisfiable = {"Content-Range": f"bytes */{size}"}
+    match = re.fullmatch(r"bytes=(\d+)-(\d*)", range_header.strip())
     if not match:
-        raise HTTPException(status_code=416, detail="Invalid range")
-    start = int(match.group(1)) if match.group(1) else 0
+        raise HTTPException(status_code=416, detail="Invalid range", headers=unsatisfiable)
+    start = int(match.group(1))
     end = min(int(match.group(2)), size - 1) if match.group(2) else size - 1
     if start >= size or end < start:
-        raise HTTPException(status_code=416, detail="Invalid range")
+        raise HTTPException(status_code=416, detail="Invalid range", headers=unsatisfiable)
 
     with open(job.audio_path, "rb") as f:
         f.seek(start)
