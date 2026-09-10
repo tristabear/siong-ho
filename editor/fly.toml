@@ -1,0 +1,23 @@
+# fly.toml
+#
+# Separate Fly app from the pipeline service (../fly.toml, app
+# "caption-tool-pipeline"). This one just serves the Next.js editor and
+# proxies uploads through to the pipeline service — no GPU/ML workload, so
+# unlike the pipeline app it's fine (and cheaper) to let it scale to zero.
+
+app = "caption-tool-editor"
+primary_region = "sjc"
+
+[build]
+
+[http_service]
+internal_port = 8080
+force_https = true
+auto_stop_machines = true
+auto_start_machines = true
+min_machines_running = 0
+
+[[vm]]
+memory = "512mb"
+cpu_kind = "shared"
+cpus = 1

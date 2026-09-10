@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Produces a minimal .next/standalone directory (a small server.js plus
+  // only the node_modules files actually needed at runtime) so the Fly.io
+  // image doesn't have to ship the full node_modules tree.
+  output: "standalone",
+
   // The floating dev badge sits on top of the export buttons on a phone
   // viewport, which makes the toolbar awkward to test and use.
   devIndicators: false,
