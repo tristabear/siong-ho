@@ -1,10 +1,11 @@
 import asyncio
+import re
 import shutil
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 
 from chunker import _get_pos_driver, _get_ws_driver
@@ -92,3 +93,47 @@ async def get_job(job_id: str):
     if not job:
         raise HTTPException(status_code=404, detail="That job is no longer available.")
     return job.to_dict()
+
+
+@app.get("/jobs/{job_id}/audio", dependencies=[Depends(require_shared_secret)])
+async def job_audio(job_id: str, request: Request):
+    job = job_store.get(job_id)
+    if not job or not job.audio_path or not job.audio_path.exists():
+        raise HTTPException(status_code=404, detail="No audio available.")
+
+    size = job.audio_path.stat().st_size
+    range_header = request.headers.get("range")
+    if not range_header:
+        return Response(
+            content=job.audio_path.read_bytes(),
+            media_type="audio/mpeg",
+            headers={"Accept-Ranges": "bytes", "Cache-Control": "no-store"},
+        )
+
+    match = re.match(r"bytes=(\d*)-(\d*)", range_header.strip())
+    if not match:
+        raise HTTPException(status_code=416, detail="Invalid range")
+    start = int(match.group(1)) if match.group(1) else 0
+    end = min(int(match.group(2)), size - 1) if match.group(2) else size - 1
+    if start >= size or end < start:
+        raise HTTPException(status_code=416, detail="Invalid range")
+
+    with open(job.audio_path, "rb") as f:
+        f.seek(start)
+        data = f.read(end - start + 1)
+
+    return Response(
+        content=data,
+        status_code=206,
+        media_type="audio/mpeg",
+        headers={
+            "Accept-Ranges": "bytes",
+            "Cache-Control": "no-store",
+            "Content-Range": f"bytes {start}-{end}/{size}",
+        },
+    )
+
+
+@app.delete("/jobs/{job_id}", dependencies=[Depends(require_shared_secret)])
+async def cancel_job(job_id: str):
+    return {"cancelled": job_store.cancel(job_id)}
