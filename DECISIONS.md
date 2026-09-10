@@ -42,5 +42,9 @@ of these needs to change, that's a deliberate conversation, not a default.
    The app uses a BYOK (Bring Your Own Key) model. Each user enters their
    own OpenAI key, which is stored only in browser localStorage and sent
    per-request in a header. The key is never written to any database.
-   Replicate is used for WhisperX alignment; that cost is absorbed by the
-   operator (small at typical usage).
+   WhisperX alignment and CKIP chunking run on a self-hosted always-on
+   service (Fly.io); that cost is absorbed by the operator. (Originally
+   planned as Replicate — revised during the hosted-pipeline migration
+   design after finding the available Replicate model used a different,
+   coarser alignment mechanism with no verified Chinese support. See
+   docs/superpowers/specs/2026-09-10-hosted-pipeline-migration-design.md.)

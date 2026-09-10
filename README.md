@@ -91,6 +91,30 @@ To reach the app from a phone, its LAN address must be listed in
 otherwise Next blocks the dev resources and the page loads unstyled. Update
 it if your machine's address changes.
 
+## Deployment
+
+The editor (Next.js) and the pipeline (audio extraction, transcription,
+alignment, chunking) deploy separately:
+
+- **Pipeline service** — deploys to Fly.io from the Dockerfile at the
+  repo root. See `fly.toml`. Requires `PIPELINE_SHARED_SECRET` set via
+  `fly secrets set`.
+- **Editor** — deploys to Vercel from `editor/`. Requires these env vars
+  in the Vercel project settings:
+  - `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` — from
+    the Supabase project's Settings → API.
+  - `PIPELINE_SERVICE_URL` — the Fly.io app's URL (e.g.
+    `https://caption-tool-pipeline.fly.dev`).
+  - `PIPELINE_SHARED_SECRET` — must match what was set on the Fly.io
+    side.
+  - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — from an
+    Upstash Redis database (free tier), for IP-based rate limiting on
+    pipeline uploads. Without these, rate limiting silently no-ops —
+    fine for local dev, not for production.
+
+Add the production URL's `/auth/callback` to Supabase's allowed redirect
+URLs before the first production login.
+
 ## How captions are broken up
 
 Line breaks are chosen for the whole transcript at once, by lowest total
