@@ -340,7 +340,7 @@ export default function Page() {
   // Still resolving session/dismissal state — avoid flashing the wrong screen.
   if (user === undefined || loginPromptDismissed === null) return null;
 
-  if (!user && !loginPromptDismissed) {
+  if (!user && !loginPromptDismissed && !restored) {
     return (
       <LoginPromptStep
         onSkip={dismissLoginPrompt}
