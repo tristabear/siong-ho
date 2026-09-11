@@ -2,7 +2,15 @@ import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
-const MAX_ENTRIES_PER_USER = 300;
+// Sized against the ~16KB request-header budget the glossary travels in, not
+// against anything about the database: every entry is shipped to the pipeline
+// service as one JSON header value (x-user-glossary in lib/server/pipeline-client.ts),
+// and uvicorn/h11 caps the WHOLE request head — this header plus x-openai-key,
+// x-pipeline-secret, content-length and the rest — at 16KB by default.
+// ASCII-escaping inflates CJK roughly 6x (one character becomes "\uXXXX"), so
+// don't raise this without redoing that math; overshooting turns every upload
+// into a 431 or a dropped connection rather than a clean error.
+const MAX_ENTRIES_PER_USER = 100;
 
 export async function GET() {
   const supabase = await createClient();

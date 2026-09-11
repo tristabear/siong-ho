@@ -60,11 +60,33 @@ TAIWAN_BIAS_PREAMBLE = (
 # MANUAL_PROMPT_TERMS = ["蔣萬安", "李四川", "都發局"]
 MANUAL_PROMPT_TERMS: list[str] = []
 
+# How many glossary terms may be injected into the transcription prompt.
+#
+# This is deliberately much smaller than the glossary itself. The glossary is
+# now shared terms PLUS a logged-in user's personal terms (up to 100 of them —
+# see MAX_ENTRIES_PER_USER in editor/app/api/glossary/route.ts), and
+# transcription models have a small prompt budget and do not reliably retain a
+# long prompt end-to-end. An unbounded term list can therefore push the
+# TAIWAN_BIAS_PREAMBLE out of the model's effective window, which would silently
+# break DECISIONS.md #1 (Taiwan usage, non-negotiable).
+#
+# Only the PROMPT is bounded. apply_glossary() still runs the full merged
+# glossary over the transcript afterwards, so a term past this cap is still
+# corrected — it just doesn't also get to bias the acoustic pass.
+MAX_PROMPT_TERMS = 30
+
 
 def build_initial_prompt(glossary: dict) -> str:
     """Traditional Chinese (Taiwan) bias instruction, plus known correct
-    terms from glossary.json and MANUAL_PROMPT_TERMS above."""
-    terms = sorted(set(glossary.values()) | set(MANUAL_PROMPT_TERMS))
+    terms from glossary.json and MANUAL_PROMPT_TERMS above.
+
+    The term list is capped at MAX_PROMPT_TERMS; the preamble is never
+    truncated, since it carries DECISIONS.md #1."""
+    # MANUAL_PROMPT_TERMS first: they're hand-picked specifically to bias
+    # transcription, so they should never be the ones crowded out.
+    manual = sorted(set(MANUAL_PROMPT_TERMS))
+    from_glossary = sorted(set(glossary.values()) - set(manual))
+    terms = (manual + from_glossary)[:MAX_PROMPT_TERMS]
     if not terms:
         return TAIWAN_BIAS_PREAMBLE
     return TAIWAN_BIAS_PREAMBLE + "常見詞彙：" + "、".join(terms)

@@ -54,3 +54,62 @@ def test_transcribe_text_passes_explicit_api_key(monkeypatch):
     transcribe.transcribe_text("audio.mp3", "gpt-transcribe", "prompt", api_key="sk-user-supplied")
 
     assert captured["api_key"] == "sk-user-supplied"
+
+
+def _big_glossary(n: int) -> dict:
+    # Zero-padded to a fixed width so every generated term is the same length:
+    # that way prompt length varies only with the number of terms included,
+    # which is the thing under test.
+    return {f"錯字{i:05d}": f"正確詞彙{i:05d}" for i in range(n)}
+
+
+def test_build_initial_prompt_keeps_the_taiwan_preamble_with_an_empty_glossary():
+    assert transcribe.build_initial_prompt({}) == transcribe.TAIWAN_BIAS_PREAMBLE
+
+
+def test_build_initial_prompt_always_keeps_the_full_taiwan_preamble():
+    # DECISIONS.md #1 is non-negotiable: however many terms a user has saved,
+    # the Taiwan-usage instruction must survive intact and stay at the front.
+    prompt = transcribe.build_initial_prompt(_big_glossary(500))
+
+    assert transcribe.TAIWAN_BIAS_PREAMBLE in prompt
+    assert prompt.startswith(transcribe.TAIWAN_BIAS_PREAMBLE)
+
+
+def test_build_initial_prompt_caps_the_injected_term_count():
+    prompt = transcribe.build_initial_prompt(_big_glossary(500))
+
+    terms = prompt.split("常見詞彙：", 1)[1].split("、")
+    assert len(terms) == transcribe.MAX_PROMPT_TERMS
+
+
+def test_build_initial_prompt_does_not_grow_with_glossary_size():
+    # A merged shared+personal glossary can be arbitrarily large; the prompt
+    # must not be, or it crowds the preamble out of the model's window.
+    lengths = {
+        len(transcribe.build_initial_prompt(_big_glossary(n)))
+        for n in (100, 1000, 10000)
+    }
+
+    # 100x more glossary entries, byte-for-byte the same prompt.
+    assert len(lengths) == 1
+    # And the whole thing stays a short prompt, leaving the preamble room.
+    assert lengths.pop() < len(transcribe.TAIWAN_BIAS_PREAMBLE) + 600
+
+
+def test_build_initial_prompt_prioritises_manual_terms(monkeypatch):
+    monkeypatch.setattr(transcribe, "MANUAL_PROMPT_TERMS", ["蔣萬安", "李四川"])
+
+    prompt = transcribe.build_initial_prompt(_big_glossary(500))
+
+    assert "蔣萬安" in prompt
+    assert "李四川" in prompt
+
+
+def test_build_initial_prompt_includes_every_term_when_under_the_cap():
+    glossary = {"督發局": "都發局", "言究": "研究"}
+
+    prompt = transcribe.build_initial_prompt(glossary)
+
+    assert "都發局" in prompt
+    assert "研究" in prompt
