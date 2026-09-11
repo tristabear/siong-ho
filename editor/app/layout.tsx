@@ -17,7 +17,7 @@ const openHuninn = localFont({
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "字幕編輯器",
+  title: "上好 Siōng-hó",
   description: "保留原始逐字時間軸的字幕編輯工具，可匯出標準 SRT。",
 };
 

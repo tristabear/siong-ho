@@ -21,11 +21,15 @@
   --radius-card: 10px;
   --radius-control: 6px;
 
-  --font-sans: var(--font-huninn), "PingFang TC", "Noto Sans TC",
-    "Microsoft JhengHei", -apple-system, sans-serif;
+  /* Apple's own approach to a bilingual UI isn't a single font file — it's
+     the system stack, which resolves per script: San Francisco for Latin
+     text, PingFang TC for Han characters, within the same string. jf-open
+     粉圓 stays as the fallback for platforms without either. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC",
+    var(--font-huninn), "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", "JetBrains Mono", monospace;
-  /* Headings use the same face; a Latin-only serif reads as foreign here. */
-  --font-serif: var(--font-huninn), "PingFang TC", "Noto Sans TC", sans-serif;
+  --font-serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC",
+    var(--font-huninn), "Noto Sans TC", system-ui, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1039,47 +1043,112 @@ code.inline {
 .landing {
   max-width: 640px;
   margin: 0 auto;
-  padding: 48px 16px calc(48px + env(safe-area-inset-bottom));
+  padding: 32px 16px calc(56px + env(safe-area-inset-bottom));
 }
 
 .landing-hero {
   text-align: center;
-  margin-bottom: 40px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background:
+    radial-gradient(120% 140% at 50% -20%, color-mix(in srgb, var(--text) 5%, transparent), transparent 60%),
+    var(--surface);
+  padding: 40px 24px 34px;
+  margin-bottom: 36px;
 }
 
-.landing-hero h1 {
+.landing-hero h2 {
   font-family: var(--font-serif);
-  font-size: 34px;
+  font-size: 28px;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  margin: 0 0 12px;
+  line-height: 1.25;
+  text-wrap: balance;
+  margin: 0 0 10px;
 }
 
 .landing-pitch {
   color: var(--muted);
   font-size: 15px;
   line-height: 1.6;
-  margin: 0 0 28px;
+  max-width: 40ch;
+  margin: 0 auto 24px;
+}
+
+.btn-lg {
+  padding: 12px 28px;
+  font-size: 15px;
+  min-height: 46px;
 }
 
 .landing-section {
-  margin-bottom: 28px;
+  margin-bottom: 32px;
 }
 
-.landing-section h2 {
-  font-size: 17px;
-  margin: 0 0 8px;
+.landing-kicker {
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin: 0 0 12px;
 }
 
-.landing-section p {
+.landing-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.landing-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  font-size: 14.5px;
+}
+
+.landing-step + .landing-step {
+  border-top: 1px solid var(--border);
+}
+
+.landing-step-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--canvas);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.landing-step-label {
+  flex: 1;
+  color: var(--text);
+}
+
+.landing-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.landing-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 18px 20px;
+}
+
+.landing-card p:not(.landing-kicker) {
   color: var(--muted);
   font-size: 14px;
   line-height: 1.7;
   margin: 0;
-}
-
-.landing-cta {
-  text-align: center;
-  margin-top: 40px;
 }
 
 /* ---------- API key disclosure ---------- */

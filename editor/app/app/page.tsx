@@ -354,7 +354,7 @@ export default function Page() {
     <>
       <div className="topbar">
         <div className="topbar-inner">
-          <h1 className="wordmark">字幕編輯器</h1>
+          <h1 className="wordmark">上好 <span>siōng hó</span></h1>
           <div className="topbar-right">
             {doc && (
               <div className="actions">
