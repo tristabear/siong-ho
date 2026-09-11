@@ -49,8 +49,18 @@ export default function GlossaryPage() {
   }
 
   async function removeEntry(id: string) {
-    await fetch(`/api/glossary/${id}`, { method: "DELETE" });
-    load();
+    setError(null);
+    try {
+      const res = await fetch(`/api/glossary/${id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "刪除失敗，請稍後再試。");
+        return;
+      }
+      load();
+    } catch {
+      setError("刪除失敗，請稍後再試。");
+    }
   }
 
   if (loggedIn === null) return null;
