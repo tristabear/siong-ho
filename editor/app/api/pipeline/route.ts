@@ -1,5 +1,6 @@
 import { PipelineServiceError, startPipelineJob } from "@/lib/server/pipeline-client";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { createClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,12 +46,26 @@ export async function POST(request: Request) {
   const maxCharsPerLine = clampInt(url.searchParams.get("maxCharsPerLine"), 6, 1, 40);
   const linesPerElement = clampInt(url.searchParams.get("linesPerElement"), 2, 1, 6);
 
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  let userGlossary: Record<string, string> | undefined;
+  if (user) {
+    const { data } = await supabase.from("glossary_entries").select("source, target");
+    if (data && data.length > 0) {
+      userGlossary = Object.fromEntries(data.map((row) => [row.source, row.target]));
+    }
+  }
+
   try {
     const job = await startPipelineJob(
       request.body,
       contentLength,
       { filename, maxCharsPerLine, linesPerElement },
-      openaiApiKey
+      openaiApiKey,
+      userGlossary
     );
     return Response.json(job, { status: 202 });
   } catch (err) {

@@ -36,23 +36,28 @@ export async function startPipelineJob(
   body: ReadableStream,
   contentLength: number,
   params: { filename: string; maxCharsPerLine: number; linesPerElement: number },
-  openaiApiKey: string
+  openaiApiKey: string,
+  userGlossary?: Record<string, string>
 ): Promise<{ jobId: string; stage: string }> {
   const search = new URLSearchParams({
     filename: params.filename,
     maxCharsPerLine: String(params.maxCharsPerLine),
     linesPerElement: String(params.linesPerElement),
   });
+  const headers: Record<string, string> = {
+    "x-openai-key": openaiApiKey,
+    "content-length": String(contentLength),
+  };
+  if (userGlossary && Object.keys(userGlossary).length > 0) {
+    headers["x-user-glossary"] = JSON.stringify(userGlossary);
+  }
   const response = await callService(`/jobs?${search}`, {
     method: "POST",
     // Node's fetch requires `duplex` to send a streamed (non-buffered) body.
     // @ts-expect-error -- not yet in the lib.dom.d.ts RequestInit type
     duplex: "half",
     body,
-    headers: {
-      "x-openai-key": openaiApiKey,
-      "content-length": String(contentLength),
-    },
+    headers,
   });
   if (!response.ok) {
     const detail = await response.json().catch(() => ({}));
