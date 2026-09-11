@@ -1,3 +1,4 @@
+import json
 import tempfile
 from pathlib import Path
 
@@ -217,8 +218,6 @@ async def test_cancel_endpoint(monkeypatch, tmp_path):
 
 
 def test_start_job_forwards_user_glossary_header(monkeypatch, tmp_path):
-    import json
-
     captured = {}
     original_start = job_store.start
 
@@ -252,6 +251,28 @@ def test_start_job_rejects_malformed_user_glossary_header(monkeypatch):
                 "x-pipeline-secret": "secret",
                 "x-openai-key": "sk-test",
                 "x-user-glossary": "not valid json",
+            },
+        )
+
+    assert response.status_code == 400
+
+
+def test_start_job_rejects_valid_json_that_is_not_an_object(monkeypatch):
+    # "[1,2,3]" is syntactically valid JSON — json.loads succeeds and
+    # returns a list, not a dict. Without an explicit type check this value
+    # would sail past main.py's parsing, get handed to
+    # job_store.start(user_glossary=[1, 2, 3]), and only blow up later
+    # inside the background job task's {**glossary, **user_glossary} spread
+    # — well after the client already got a 202. That must be rejected
+    # here, at request time, as a clean 400 instead.
+    with _client(monkeypatch) as client:
+        response = client.post(
+            "/jobs",
+            content=b"fake video bytes",
+            headers={
+                "x-pipeline-secret": "secret",
+                "x-openai-key": "sk-test",
+                "x-user-glossary": json.dumps([1, 2, 3]),
             },
         )
 

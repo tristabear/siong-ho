@@ -63,6 +63,8 @@ async def start_job(
             user_glossary = json.loads(user_glossary_header)
         except json.JSONDecodeError:
             raise HTTPException(status_code=400, detail="Malformed x-user-glossary header.")
+        if not isinstance(user_glossary, dict):
+            raise HTTPException(status_code=400, detail="Malformed x-user-glossary header.")
 
     content_length = request.headers.get("content-length")
     if content_length and int(content_length) > MAX_UPLOAD_BYTES:
