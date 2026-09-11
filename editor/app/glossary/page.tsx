@@ -1,0 +1,114 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+type Entry = { id: string; source: string; target: string };
+
+export default function GlossaryPage() {
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [source, setSource] = useState("");
+  const [target, setTarget] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      setLoggedIn(Boolean(data.user));
+      if (data.user) load();
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function load() {
+    const res = await fetch("/api/glossary");
+    if (res.ok) setEntries(await res.json());
+  }
+
+  async function addEntry(e: FormEvent) {
+    e.preventDefault();
+    if (!source.trim() || !target.trim()) return;
+    setSaving(true);
+    setError(null);
+    const res = await fetch("/api/glossary", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: source.trim(), target: target.trim() }),
+    });
+    setSaving(false);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      setError(body.error ?? "新增失敗，請稍後再試。");
+      return;
+    }
+    setSource("");
+    setTarget("");
+    load();
+  }
+
+  async function removeEntry(id: string) {
+    await fetch(`/api/glossary/${id}`, { method: "DELETE" });
+    load();
+  }
+
+  if (loggedIn === null) return null;
+
+  if (!loggedIn) {
+    return (
+      <main className="shell">
+        <section className="panel">
+          <h2 className="panel-title">我的詞彙</h2>
+          <p className="panel-lead">登入後即可建立專屬於你的詞彙修正清單。</p>
+          <a href="/" className="btn btn-primary">回到編輯器登入</a>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="shell">
+      <section className="panel">
+        <div className="panel-header">
+          <h2 className="panel-title">我的詞彙</h2>
+          <a href="/" className="btn btn-quiet">返回編輯器</a>
+        </div>
+        <p className="panel-lead">
+          新增的詞彙會在你自己的逐字稿中自動修正，優先於系統內建的共用詞彙。
+        </p>
+
+        <form onSubmit={addEntry} className="glossary-form">
+          <label className="field">
+            原字詞
+            <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="例：督發局" />
+          </label>
+          <label className="field">
+            正確字詞
+            <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="例：都發局" />
+          </label>
+          <button type="submit" className="btn btn-primary" disabled={saving}>
+            新增
+          </button>
+        </form>
+        {error && <p className="error">{error}</p>}
+
+        <ul className="glossary-list">
+          {entries.map((entry) => (
+            <li key={entry.id} className="glossary-item">
+              <span>{entry.source} → {entry.target}</span>
+              <button
+                type="button"
+                className="btn btn-quiet btn-sm btn-danger"
+                onClick={() => removeEntry(entry.id)}
+              >
+                刪除
+              </button>
+            </li>
+          ))}
+          {entries.length === 0 && <li className="glossary-empty">還沒有新增任何詞彙。</li>}
+        </ul>
+      </section>
+    </main>
+  );
+}

@@ -331,6 +331,11 @@ export default function Page() {
                 </button>
               </div>
             )}
+            {user && (
+              <a href="/glossary" className="btn btn-quiet">
+                我的詞彙
+              </a>
+            )}
             <ApiKeyButton />
             <AuthPanel onAuthChange={setUser} />
           </div>

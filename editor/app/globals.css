@@ -934,3 +934,52 @@ code.inline {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* ---------- glossary ---------- */
+
+.glossary-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.glossary-form .field {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.glossary-form input {
+  padding: 8px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 16px; /* >=16px stops iOS zooming on focus */
+}
+
+.glossary-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.glossary-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.glossary-empty {
+  color: var(--muted);
+  font-size: 14px;
+  padding: 8px 0;
+}
