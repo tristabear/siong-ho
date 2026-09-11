@@ -1,5 +1,7 @@
 import "server-only";
 
+import { asciiSafeJSON } from "@/lib/ascii-json";
+
 export class PipelineServiceError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -49,7 +51,13 @@ export async function startPipelineJob(
     "content-length": String(contentLength),
   };
   if (userGlossary && Object.keys(userGlossary).length > 0) {
-    headers["x-user-glossary"] = JSON.stringify(userGlossary);
+    // Must be ASCII-escaped, not plain JSON.stringify: glossary terms are CJK,
+    // and `fetch` rejects header values containing anything above U+00FF with a
+    // TypeError — which callService's catch-all would then have reported to the
+    // user as a bogus "service unavailable" 502 on every single upload.
+    // json.loads on the Python side decodes this back to the original
+    // characters, so the service needs no matching change.
+    headers["x-user-glossary"] = asciiSafeJSON(userGlossary);
   }
   const response = await callService(`/jobs?${search}`, {
     method: "POST",
