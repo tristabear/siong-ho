@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import ModalPortal from "@/components/ModalPortal";
 
 type Props = {
   onAuthChange?: (user: User | null) => void;
@@ -81,54 +82,56 @@ export default function AuthPanel({ onAuthChange }: Props) {
   }
 
   return (
-    <div className="auth-modal-backdrop" onClick={() => setShowLogin(false)}>
-      <div className="auth-modal" onClick={(e) => e.stopPropagation()}>
-        <h2 className="auth-title">登入</h2>
-        <p className="auth-lead">登入後可跨裝置儲存專案與詞彙表。</p>
+    <ModalPortal>
+      <div className="auth-modal-backdrop" onClick={() => setShowLogin(false)}>
+        <div className="auth-modal" onClick={(e) => e.stopPropagation()}>
+          <h2 className="auth-title">登入</h2>
+          <p className="auth-lead">登入後可跨裝置儲存專案與詞彙表。</p>
 
-        {!sent ? (
-          <>
-            <button type="button" className="btn btn-google" onClick={signInWithGoogle}>
-              使用 Google 帳號登入
-            </button>
-
-            <div className="auth-divider"><span>或</span></div>
-
-            <label className="field">
-              電子郵件（發送一次性連結）
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && sendMagicLink()}
-                placeholder="you@example.com"
-                autoFocus
-              />
-            </label>
-            {error && <p className="auth-error">{error}</p>}
-            <div className="auth-actions">
-              <button type="button" className="btn btn-quiet" onClick={() => setShowLogin(false)}>
-                取消
+          {!sent ? (
+            <>
+              <button type="button" className="btn btn-google" onClick={signInWithGoogle}>
+                使用 Google 帳號登入
               </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={sendMagicLink}
-                disabled={loading || !email.trim()}
-              >
-                {loading ? "傳送中…" : "傳送連結"}
+
+              <div className="auth-divider"><span>或</span></div>
+
+              <label className="field">
+                電子郵件（發送一次性連結）
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && sendMagicLink()}
+                  placeholder="you@example.com"
+                  autoFocus
+                />
+              </label>
+              {error && <p className="auth-error">{error}</p>}
+              <div className="auth-actions">
+                <button type="button" className="btn btn-quiet" onClick={() => setShowLogin(false)}>
+                  取消
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={sendMagicLink}
+                  disabled={loading || !email.trim()}
+                >
+                  {loading ? "傳送中…" : "傳送連結"}
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="auth-sent">
+              <p>已寄出！請查看 <strong>{email}</strong> 的收件匣，點擊連結即可登入。</p>
+              <button type="button" className="btn" onClick={() => { setSent(false); setShowLogin(false); }}>
+                關閉
               </button>
             </div>
-          </>
-        ) : (
-          <div className="auth-sent">
-            <p>已寄出！請查看 <strong>{email}</strong> 的收件匣，點擊連結即可登入。</p>
-            <button type="button" className="btn" onClick={() => { setSent(false); setShowLogin(false); }}>
-              關閉
-            </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 }
