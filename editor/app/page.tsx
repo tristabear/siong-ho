@@ -18,7 +18,7 @@ export default function LandingPage() {
 
       <main className="landing">
         <section className="landing-hero">
-          <h2>台灣華語 siōng hó 的字幕工具</h2>
+          <h2>台灣華語上好的字幕工具</h2>
           <p className="landing-pitch">
             幫你上好字幕，精準逐字配對時間軸。
           </p>
@@ -42,14 +42,14 @@ export default function LandingPage() {
             <h3 className="landing-kicker">辨識與校正</h3>
             <p>
               OpenAI 的 GPT Transcribe 負責語音轉文字，並特別針對台灣用語校正；
-              斷詞則交由中研院（Academia Sinica）CKIP 系統校正。
+              斷詞則交由中研院 CKIP 系統校正。
             </p>
           </article>
 
           <article className="landing-card">
             <h3 className="landing-kicker">編輯預設</h3>
             <p>
-              每行預設最多 6 個字，避免字幕一次塞太多字，這個數字可以隨時調整。
+              工具建議每行最多 6 個字，避免字幕一次塞太多字，但不會限制。
             </p>
           </article>
 
@@ -57,7 +57,7 @@ export default function LandingPage() {
             <h3 className="landing-kicker">費用</h3>
             <p>
               託管由製作者免費提供；OpenAI 的辨識費用由使用者自行負擔（自備金鑰），
-              以實際計費為準 —— 一小時的影片，辨識費用還不到一杯咖啡的錢。
+              以實際計費為準：一小時的影片，辨識費用不到一杯咖啡的錢 ฅ^•ﻌ•^ฅ
             </p>
           </article>
         </section>
