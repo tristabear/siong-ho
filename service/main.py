@@ -65,6 +65,13 @@ async def start_job(
             raise HTTPException(status_code=400, detail="Malformed x-user-glossary header.")
         if not isinstance(user_glossary, dict):
             raise HTTPException(status_code=400, detail="Malformed x-user-glossary header.")
+        # The container being a dict isn't enough: apply_glossary() does string
+        # work on every key and value, so {"a": 123} would sail through here,
+        # get a 202, and only then blow up with a TypeError inside the
+        # background task, where the client can never learn about it. Reject it
+        # here, synchronously, like any other malformed header.
+        if not all(isinstance(k, str) and isinstance(v, str) for k, v in user_glossary.items()):
+            raise HTTPException(status_code=400, detail="Malformed x-user-glossary header.")
 
     content_length = request.headers.get("content-length")
     if content_length and int(content_length) > MAX_UPLOAD_BYTES:

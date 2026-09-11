@@ -277,3 +277,71 @@ def test_start_job_rejects_valid_json_that_is_not_an_object(monkeypatch):
         )
 
     assert response.status_code == 400
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"a": 123},        # non-string value
+        {"a": None},       # null value
+        {"a": ["b"]},      # nested container as a value
+        {"a": {"b": "c"}},
+    ],
+    ids=["int-value", "null-value", "list-value", "dict-value"],
+)
+def test_start_job_rejects_non_string_glossary_values(monkeypatch, payload):
+    # Same bug class as the list case above, one level deeper: the container
+    # IS a dict, so an isinstance(..., dict) check passes, but apply_glossary()
+    # does string work on every key and value. Without a contents check this
+    # gets a 202 and then raises TypeError inside the background task, where
+    # the client can never see it.
+    with _client(monkeypatch) as client:
+        response = client.post(
+            "/jobs",
+            content=b"fake video bytes",
+            headers={
+                "x-pipeline-secret": "secret",
+                "x-openai-key": "sk-test",
+                "x-user-glossary": json.dumps(payload),
+            },
+        )
+
+    assert response.status_code == 400
+
+
+def test_start_job_accepts_the_ascii_escaped_header_the_editor_actually_sends(
+    monkeypatch, tmp_path
+):
+    # Regression guard for the cross-language boundary that no test covered:
+    # the editor cannot send raw UTF-8 here, because `fetch` rejects header
+    # values above U+00FF outright. asciiSafeJSON() in editor/lib/ascii-json.ts
+    # escapes them, and the literal below is that function's real output for
+    # {"督發局": "都發局"}. Every other test in this file builds its header with
+    # json.dumps, which happens to produce the same ASCII-escaped shape — so
+    # this asserts on the producer's actual bytes rather than a stand-in.
+    captured = {}
+    original_start = job_store.start
+
+    def spy_start(*args, **kwargs):
+        captured["user_glossary"] = kwargs.get("user_glossary")
+        return original_start(*args, **kwargs)
+
+    monkeypatch.setattr(job_store, "start", spy_start)
+
+    from_javascript = '{"\\u7763\\u767c\\u5c40":"\\u90fd\\u767c\\u5c40"}'
+    assert from_javascript.isascii()  # or `fetch` could not have sent it
+
+    with _client(monkeypatch) as client:
+        response = client.post(
+            "/jobs",
+            content=b"fake video bytes",
+            headers={
+                "x-pipeline-secret": "secret",
+                "x-openai-key": "sk-test",
+                "x-user-glossary": from_javascript,
+            },
+        )
+
+    assert response.status_code == 202
+    # Decoded back to real Chinese characters, not left as escape sequences.
+    assert captured["user_glossary"] == {"督發局": "都發局"}
