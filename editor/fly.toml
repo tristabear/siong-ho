@@ -19,7 +19,7 @@
 # per-deployment config, not something to hardcode here — so no
 # [build.args] block with values is set in this file.
 
-app = "caption-tool-editor"
+app = "siong-ho"
 primary_region = "sjc"
 
 [build]
