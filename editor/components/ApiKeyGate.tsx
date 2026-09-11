@@ -59,6 +59,17 @@ export default function ApiKeyGate({ children }: Props) {
             autoFocus
           />
         </label>
+
+        <details className="key-help">
+          <summary>怎麼取得金鑰？</summary>
+          <ol>
+            <li>前往 platform.openai.com，註冊或登入帳號。</li>
+            <li>在「Billing」加入付款方式（OpenAI 的 API 是用量計費，需要先設定才能建立金鑰）。</li>
+            <li>回到「API keys」頁面，點擊「Create new secret key」。</li>
+            <li>複製產生的金鑰（以 sk- 開頭），貼到上方欄位。</li>
+          </ol>
+        </details>
+
         <div className="auth-actions">
           <button
             type="button"

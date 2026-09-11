@@ -1081,3 +1081,23 @@ code.inline {
   text-align: center;
   margin-top: 40px;
 }
+
+/* ---------- API key disclosure ---------- */
+
+.key-help {
+  margin-top: 4px;
+}
+
+.key-help summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.key-help ol {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.8;
+}
