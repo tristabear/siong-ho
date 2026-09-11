@@ -12,6 +12,7 @@ export async function GET() {
   const { data, error } = await supabase
     .from("glossary_entries")
     .select("id, source, target")
+    .eq("user_id", user.id)
     .order("source", { ascending: true });
 
   if (error) return Response.json({ error: error.message }, { status: 500 });
@@ -32,7 +33,8 @@ export async function POST(request: Request) {
 
   const { count, error: countError } = await supabase
     .from("glossary_entries")
-    .select("id", { count: "exact", head: true });
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id);
   if (countError) return Response.json({ error: countError.message }, { status: 500 });
   if ((count ?? 0) >= MAX_ENTRIES_PER_USER) {
     return Response.json(
