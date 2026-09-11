@@ -23,8 +23,17 @@ export default function GlossaryPage() {
   }, []);
 
   async function load() {
-    const res = await fetch("/api/glossary");
-    if (res.ok) setEntries(await res.json());
+    try {
+      const res = await fetch("/api/glossary");
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "載入詞彙失敗，請稍後再試。");
+        return;
+      }
+      setEntries(await res.json());
+    } catch {
+      setError("載入詞彙失敗，請稍後再試。");
+    }
   }
 
   async function addEntry(e: FormEvent) {

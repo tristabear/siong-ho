@@ -46,17 +46,36 @@ export async function POST(request: Request) {
   const maxCharsPerLine = clampInt(url.searchParams.get("maxCharsPerLine"), 6, 1, 40);
   const linesPerElement = clampInt(url.searchParams.get("linesPerElement"), 2, 1, 6);
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
+  // Supabase is consulted only to look up a logged-in user's personal glossary,
+  // which is strictly an enhancement: uploading without logging in has to keep
+  // working (DECISIONS.md #7). createClient() asserts NEXT_PUBLIC_SUPABASE_* are
+  // set and @supabase/ssr throws outright if they aren't, so a misconfiguration
+  // here would otherwise take down the anonymous upload path too. Every failure
+  // in this block therefore degrades to "no personal glossary" and is logged,
+  // never propagated.
   let userGlossary: Record<string, string> | undefined;
-  if (user) {
-    const { data } = await supabase.from("glossary_entries").select("source, target");
-    if (data && data.length > 0) {
-      userGlossary = Object.fromEntries(data.map((row) => [row.source, row.target]));
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      const { data, error } = await supabase
+        .from("glossary_entries")
+        .select("source, target")
+        // Redundant with RLS, which already scopes this to the caller — kept
+        // for consistency with app/api/glossary/route.ts's queries.
+        .eq("user_id", user.id);
+
+      if (error) {
+        console.error("Glossary lookup failed; continuing without it:", error.message);
+      } else if (data && data.length > 0) {
+        userGlossary = Object.fromEntries(data.map((row) => [row.source, row.target]));
+      }
     }
+  } catch (err) {
+    console.error("Could not reach Supabase; continuing without a glossary:", err);
   }
 
   try {
