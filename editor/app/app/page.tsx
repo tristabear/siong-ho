@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { User } from "@supabase/supabase-js";
 import BlockCard from "@/components/BlockCard";
 import UploadPanel from "@/components/UploadPanel";
 import AuthPanel from "@/components/AuthPanel";
 import ApiKeyGate, { ApiKeyButton } from "@/components/ApiKeyGate";
+import LoginPromptStep from "@/components/LoginPromptStep";
+import { useSupabaseAuth } from "@/lib/supabase/useSupabaseAuth";
 import type { CaptionDoc } from "@/lib/document";
 import {
   breakBlockAtLine,
@@ -63,8 +64,29 @@ export default function Page() {
   const [playingBlock, setPlayingBlock] = useState<string | null>(null);
 
   // Auth + project persistence
-  const [user, setUser] = useState<User | null>(null);
+  const { user, signInWithGoogle, sendMagicLink, signOut } = useSupabaseAuth();
   const [projectId, setProjectId] = useState<string | null>(null);
+
+  // Shown once per anonymous browser, then remembered.
+  const LOGIN_PROMPT_KEY = "caption-tool/login-prompt-dismissed@1";
+  const [loginPromptDismissed, setLoginPromptDismissed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    try {
+      setLoginPromptDismissed(localStorage.getItem(LOGIN_PROMPT_KEY) === "1");
+    } catch {
+      setLoginPromptDismissed(true); // private mode / storage unavailable — don't block the tool over this
+    }
+  }, []);
+
+  function dismissLoginPrompt() {
+    try {
+      localStorage.setItem(LOGIN_PROMPT_KEY, "1");
+    } catch {
+      /* quota or private mode — the in-memory state below still works for this session */
+    }
+    setLoginPromptDismissed(true);
+  }
 
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [projects, setProjects] = useState<SavedProjectMeta[]>([]);
@@ -78,7 +100,7 @@ export default function Page() {
   // Refs so the autosave callback always reads the latest value without being
   // added to the effect's dependency array (which would cause infinite loops).
   const projectIdRef = useRef<string | null>(null);
-  const userRef = useRef<User | null>(null);
+  const userRef = useRef<typeof user>(undefined);
 
   const registerRef = useCallback((lineId: string, el: HTMLTextAreaElement | null) => {
     if (el) inputs.current.set(lineId, el);
@@ -315,6 +337,19 @@ export default function Page() {
     saveStatus === "saved"  ? "已儲存 ✓" :
     saveStatus === "error"  ? "儲存失敗" : null;
 
+  // Still resolving session/dismissal state — avoid flashing the wrong screen.
+  if (user === undefined || loginPromptDismissed === null) return null;
+
+  if (!user && !loginPromptDismissed) {
+    return (
+      <LoginPromptStep
+        onSkip={dismissLoginPrompt}
+        signInWithGoogle={signInWithGoogle}
+        sendMagicLink={sendMagicLink}
+      />
+    );
+  }
+
   return (
     <>
       <div className="topbar">
@@ -337,7 +372,7 @@ export default function Page() {
               </a>
             )}
             <ApiKeyButton />
-            <AuthPanel onAuthChange={setUser} />
+            <AuthPanel user={user} signInWithGoogle={signInWithGoogle} sendMagicLink={sendMagicLink} signOut={signOut} />
           </div>
         </div>
       </div>
