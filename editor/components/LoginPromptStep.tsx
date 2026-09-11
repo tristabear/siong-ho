@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import BrandHeader from "@/components/BrandHeader";
 import type { SupabaseAuth } from "@/lib/supabase/useSupabaseAuth";
 
 type Props = {
@@ -30,61 +31,71 @@ export default function LoginPromptStep({ onSkip, signInWithGoogle, sendMagicLin
   }
 
   return (
-    <main className="shell">
-      <section className="panel onboarding-step">
-        <h2 className="panel-title">要登入嗎？</h2>
+    <>
+      <div className="topbar">
+        <div className="topbar-inner">
+          <BrandHeader />
+        </div>
+      </div>
 
-        {sent ? (
-          <div className="auth-sent">
-            <p>已寄出！請查看 <strong>{email}</strong> 的收件匣，點擊連結即可登入。</p>
-          </div>
-        ) : (
-          <div className="onboarding-choices">
-            <div className="onboarding-choice">
-              <h3>登入</h3>
-              <ul className="onboarding-benefits">
-                <li>跨裝置查看已儲存的專案</li>
-                <li>建立專屬於你的詞彙修正清單</li>
-              </ul>
-              <button type="button" className="btn btn-google" onClick={() => signInWithGoogle("/app")}>
-                使用 Google 帳號登入
-              </button>
-              <div className="auth-divider"><span>或</span></div>
-              <label className="field">
-                電子郵件（發送一次性連結）
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleSendMagicLink()}
-                  placeholder="you@example.com"
-                />
-              </label>
-              {error && <p className="auth-error">{error}</p>}
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleSendMagicLink}
-                disabled={loading || !email.trim()}
-              >
-                {loading ? "傳送中…" : "傳送連結"}
-              </button>
+      <main className="shell">
+        <section className="onboarding-step">
+          <h2 className="onboarding-heading">要登入嗎？</h2>
+
+          {sent ? (
+            <div className="panel auth-sent">
+              <p>已寄出！請查看 <strong>{email}</strong> 的收件匣，點擊連結即可登入。</p>
             </div>
+          ) : (
+            <div className="onboarding-columns">
+              <div className="onboarding-card">
+                <p className="onboarding-kicker">有帳號</p>
+                <h3>登入</h3>
+                <ul className="onboarding-benefits">
+                  <li>跨裝置查看已儲存的專案</li>
+                  <li>建立專屬於你的詞彙修正清單</li>
+                </ul>
+                <button type="button" className="btn btn-google" onClick={() => signInWithGoogle("/app")}>
+                  使用 Google 帳號登入
+                </button>
+                <div className="auth-divider"><span>或</span></div>
+                <label className="field">
+                  電子郵件（發送一次性連結）
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && handleSendMagicLink()}
+                    placeholder="you@example.com"
+                  />
+                </label>
+                {error && <p className="auth-error">{error}</p>}
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  onClick={handleSendMagicLink}
+                  disabled={loading || !email.trim()}
+                >
+                  {loading ? "傳送中…" : "傳送連結"}
+                </button>
+              </div>
 
-            <div className="onboarding-divider"><span>或</span></div>
+              <div className="onboarding-or"><span>或</span></div>
 
-            <div className="onboarding-choice">
-              <h3>不登入，直接使用</h3>
-              <p className="panel-lead">
-                不登入也能用，我們不會儲存任何帳號資料或完成的字幕專案，完成後直接匯出即可。
-              </p>
-              <button type="button" className="btn btn-primary" onClick={onSkip}>
-                略過，直接開始
-              </button>
+              <div className="onboarding-card">
+                <p className="onboarding-kicker">先試用看看</p>
+                <h3>不登入，直接使用</h3>
+                <p className="panel-lead">
+                  不登入也能用，我們不會儲存任何帳號資料或完成的字幕專案，完成後直接匯出即可。
+                </p>
+                <button type="button" className="btn btn-primary" onClick={onSkip}>
+                  略過，直接開始
+                </button>
+              </div>
             </div>
-          </div>
-        )}
-      </section>
-    </main>
+          )}
+        </section>
+      </main>
+    </>
   );
 }

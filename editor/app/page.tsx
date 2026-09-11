@@ -1,3 +1,5 @@
+import BrandHeader from "@/components/BrandHeader";
+
 const steps = [
   "上傳影片",
   "生成逐字稿",
@@ -10,7 +12,7 @@ export default function LandingPage() {
     <>
       <div className="topbar">
         <div className="topbar-inner">
-          <h1 className="wordmark">上好 <span>siōng hó</span></h1>
+          <BrandHeader />
         </div>
       </div>
 

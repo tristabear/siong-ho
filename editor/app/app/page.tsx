@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import BlockCard from "@/components/BlockCard";
+import BrandHeader from "@/components/BrandHeader";
 import UploadPanel from "@/components/UploadPanel";
 import AuthPanel from "@/components/AuthPanel";
 import ApiKeyGate, { ApiKeyButton } from "@/components/ApiKeyGate";
@@ -354,7 +355,7 @@ export default function Page() {
     <>
       <div className="topbar">
         <div className="topbar-inner">
-          <h1 className="wordmark">上好 <span>siōng hó</span></h1>
+          <BrandHeader />
           <div className="topbar-right">
             {doc && (
               <div className="actions">

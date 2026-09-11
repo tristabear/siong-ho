@@ -80,7 +80,7 @@ export default function GlossaryPage() {
         <section className="panel">
           <h2 className="panel-title">我的詞彙</h2>
           <p className="panel-lead">登入後即可建立專屬於你的詞彙修正清單。</p>
-          <a href="/" className="btn btn-primary">回到編輯器登入</a>
+          <a href="/app" className="btn btn-primary">回到編輯器登入</a>
         </section>
       </main>
     );
@@ -91,7 +91,7 @@ export default function GlossaryPage() {
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">我的詞彙</h2>
-          <a href="/" className="btn btn-quiet">返回編輯器</a>
+          <a href="/app" className="btn btn-quiet">返回編輯器</a>
         </div>
         <p className="panel-lead">
           新增的詞彙會在你自己的逐字稿中自動修正，優先於系統內建的共用詞彙。
