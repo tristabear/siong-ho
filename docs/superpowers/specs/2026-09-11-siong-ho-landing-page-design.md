@@ -39,16 +39,34 @@ someone without a session reaches `/app`:
    Shown only when there is no active session AND the visitor hasn't
    already dismissed it (recorded in `localStorage`, so a returning
    anonymous visitor who chose to skip isn't asked again — decided
-   earlier in this design). Lists real benefits — saved projects, and now
-   genuinely "your own glossary," since that feature is built and
-   working. Two actions: log in (Google or email magic link), or skip and
-   continue anonymously.
+   earlier in this design). Presents both paths with **equal visual
+   weight** — this is deliberately not a login wall with a small "skip"
+   afterthought:
+   - **Log in** — lists real, verified benefits: saved projects, and now
+     genuinely "your own glossary," since that feature is built and
+     working.
+   - **Continue without an account** — copy must be accurate about what
+     actually happens, not imply everything stays on-device: video/audio
+     is uploaded to the pipeline service for processing either way (that
+     part is unrelated to login). What's actually different without an
+     account is that nothing is saved server-side. Approved framing:
+     「不登入也能用，我們不會儲存任何帳號資料或完成的字幕專案，完成後直接匯出即可。」
+     — no account, nothing persisted server-side, silent about
+     on-device-vs-not since that claim would be false.
 2. **API key step** — mostly already built. `ApiKeyGate.tsx`'s existing
    "no key" panel already explains, in plain language, that the key lives
    only in this device's browser and is not tied to the account
-   ("金鑰只儲存在這台裝置的瀏覽器中，不會上傳到伺服器"). No new copy needed here
-   — it just now runs *after* the login step in sequence, rather than
-   being the first and only gate.
+   ("金鑰只儲存在這台裝置的瀏覽器中，不會上傳到伺服器"). It just now runs *after*
+   the login step in sequence, rather than being the first and only gate.
+   **New addition:** a progressive-disclosure "怎麼取得金鑰？" link/disclosure
+   in the same panel (collapsed by default, so it doesn't clutter the
+   simple default view) — a short numbered walkthrough for visitors who've
+   never set up billing on an OpenAI account before: create/log into an
+   OpenAI account → add a payment method under Billing → API keys → create
+   new key → copy it in here. This is genuinely non-obvious for a
+   non-technical visitor (the billing step in particular trips people up),
+   and a one-click-away disclosure keeps it out of the way for anyone who
+   already knows the process.
 3. **The tool.**
 
 **Shared auth logic:** `AuthPanel`'s modal (kept — still useful for
@@ -61,9 +79,12 @@ full-screen step) from drifting apart on the underlying auth calls.
 
 ## Content (Traditional Chinese, Taiwan usage per DECISIONS.md #1)
 
-1. **Hero** — 上好 as the name, one-line pitch (影片轉字幕，人工校對，零時間軸誤差).
-2. **How it works** — 上傳影片 → 自動逐字稿 → 手機也能編輯校對 → 匯出標準 SRT
-   字幕檔，可直接匯入 VLLO、Suila 等大多數手機字幕軟體.
+1. **Hero** — 上好 as the name, one-line pitch (final wording, given by the
+   user during design):
+   「台灣華語 siōng hó 的字幕工具，幫你上好字幕，精準逐字配對時間軸」
+2. **How it works** — final wording, given by the user during design:
+   「上傳影片 → 生成逐字稿 → 手機編輯校對、分段換行 → 匯出標準 SRT 字幕檔，可直接
+   匯入 VLLO、Suila 等手機影片剪輯 app」
 3. **Accuracy** — corrected framing, agreed earlier in this design after
    the original phrasing overstated what the model was trained on:
    "OpenAI 的 GPT Transcribe 負責語音轉文字，並特別針對台灣用語校正；斷詞則交由
