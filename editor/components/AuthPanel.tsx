@@ -1,65 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { User } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/client";
+import { useState } from "react";
+import type { SupabaseAuth } from "@/lib/supabase/useSupabaseAuth";
 import ModalPortal from "@/components/ModalPortal";
 
-type Props = {
-  onAuthChange?: (user: User | null) => void;
-};
+type Props = Pick<SupabaseAuth, "user" | "signInWithGoogle" | "sendMagicLink" | "signOut">;
 
-export default function AuthPanel({ onAuthChange }: Props) {
-  const [user, setUser] = useState<User | null>(null);
+export default function AuthPanel({ user, signInWithGoogle, sendMagicLink, signOut }: Props) {
   const [showLogin, setShowLogin] = useState(false);
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const supabase = createClient();
-
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      setUser(data.user);
-      onAuthChange?.(data.user);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      onAuthChange?.(session?.user ?? null);
-    });
-
-    return () => listener.subscription.unsubscribe();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  async function sendMagicLink() {
+  async function handleSendMagicLink() {
     if (!email.trim()) return;
     setLoading(true);
     setError(null);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: `${location.origin}/auth/callback` },
-    });
+    const errorMessage = await sendMagicLink(email.trim(), "/app");
     setLoading(false);
-    if (error) {
-      setError(error.message);
+    if (errorMessage) {
+      setError(errorMessage);
     } else {
       setSent(true);
     }
-  }
-
-  async function signInWithGoogle() {
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${location.origin}/auth/callback` },
-    });
-  }
-
-  async function signOut() {
-    await supabase.auth.signOut();
-    setUser(null);
   }
 
   if (user) {
@@ -90,7 +54,7 @@ export default function AuthPanel({ onAuthChange }: Props) {
 
           {!sent ? (
             <>
-              <button type="button" className="btn btn-google" onClick={signInWithGoogle}>
+              <button type="button" className="btn btn-google" onClick={() => signInWithGoogle("/app")}>
                 使用 Google 帳號登入
               </button>
 
@@ -102,7 +66,7 @@ export default function AuthPanel({ onAuthChange }: Props) {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && sendMagicLink()}
+                  onKeyDown={(e) => e.key === "Enter" && handleSendMagicLink()}
                   placeholder="you@example.com"
                   autoFocus
                 />
@@ -115,7 +79,7 @@ export default function AuthPanel({ onAuthChange }: Props) {
                 <button
                   type="button"
                   className="btn btn-primary"
-                  onClick={sendMagicLink}
+                  onClick={handleSendMagicLink}
                   disabled={loading || !email.trim()}
                 >
                   {loading ? "傳送中…" : "傳送連結"}
