@@ -983,3 +983,53 @@ code.inline {
   font-size: 14px;
   padding: 8px 0;
 }
+
+/* ---------- onboarding ---------- */
+
+.onboarding-step {
+  max-width: 480px;
+  margin: 40px auto;
+}
+
+.onboarding-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.onboarding-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.onboarding-choice h3 {
+  font-size: 15px;
+  margin: 0;
+}
+
+.onboarding-benefits {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.onboarding-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+.onboarding-divider::before,
+.onboarding-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
