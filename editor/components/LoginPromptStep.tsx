@@ -78,7 +78,7 @@ export default function LoginPromptStep({ onSkip, signInWithGoogle, sendMagicLin
               <p className="panel-lead">
                 不登入也能用，我們不會儲存任何帳號資料或完成的字幕專案，完成後直接匯出即可。
               </p>
-              <button type="button" className="btn" onClick={onSkip}>
+              <button type="button" className="btn btn-primary" onClick={onSkip}>
                 略過，直接開始
               </button>
             </div>
