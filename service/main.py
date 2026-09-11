@@ -1,4 +1,5 @@
 import asyncio
+import json
 import re
 import shutil
 import tempfile
@@ -55,6 +56,14 @@ async def start_job(
     if not openai_key:
         raise HTTPException(status_code=400, detail="Missing x-openai-key header.")
 
+    user_glossary_header = request.headers.get("x-user-glossary")
+    user_glossary: dict | None = None
+    if user_glossary_header:
+        try:
+            user_glossary = json.loads(user_glossary_header)
+        except json.JSONDecodeError:
+            raise HTTPException(status_code=400, detail="Malformed x-user-glossary header.")
+
     content_length = request.headers.get("content-length")
     if content_length and int(content_length) > MAX_UPLOAD_BYTES:
         raise HTTPException(status_code=413, detail="File too large.")
@@ -88,6 +97,7 @@ async def start_job(
                 openai_api_key=openai_key,
                 max_chars_per_line=max(1, min(40, maxCharsPerLine)),
                 lines_per_element=max(1, min(6, linesPerElement)),
+                user_glossary=user_glossary,
             )
         except CapacityError as exc:
             raise HTTPException(

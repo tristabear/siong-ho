@@ -214,3 +214,45 @@ async def test_cancel_endpoint(monkeypatch, tmp_path):
 
     assert response.status_code == 200
     assert response.json() == {"cancelled": True}
+
+
+def test_start_job_forwards_user_glossary_header(monkeypatch, tmp_path):
+    import json
+
+    captured = {}
+    original_start = job_store.start
+
+    def spy_start(*args, **kwargs):
+        captured["user_glossary"] = kwargs.get("user_glossary")
+        return original_start(*args, **kwargs)
+
+    monkeypatch.setattr(job_store, "start", spy_start)
+
+    with _client(monkeypatch) as client:
+        response = client.post(
+            "/jobs",
+            content=b"fake video bytes",
+            headers={
+                "x-pipeline-secret": "secret",
+                "x-openai-key": "sk-test",
+                "x-user-glossary": json.dumps({"研究": "言究"}),
+            },
+        )
+
+    assert response.status_code == 202
+    assert captured["user_glossary"] == {"研究": "言究"}
+
+
+def test_start_job_rejects_malformed_user_glossary_header(monkeypatch):
+    with _client(monkeypatch) as client:
+        response = client.post(
+            "/jobs",
+            content=b"fake video bytes",
+            headers={
+                "x-pipeline-secret": "secret",
+                "x-openai-key": "sk-test",
+                "x-user-glossary": "not valid json",
+            },
+        )
+
+    assert response.status_code == 400

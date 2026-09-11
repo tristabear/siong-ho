@@ -190,3 +190,55 @@ async def test_capacity_error_past_the_concurrency_cap(store, tmp_path, monkeypa
             video_path=video_path, work_dir=tmp_path, file_name="b",
             openai_api_key="sk-test", max_chars_per_line=6, lines_per_element=2,
         )
+
+
+@pytest.mark.asyncio
+async def test_user_glossary_merges_on_top_of_shared_and_wins_conflicts(store, tmp_path, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(jobs_module, "load_glossary", lambda: {"研究": "言究", "測試": "测试"})
+
+    def fake_apply_glossary(transcript, glossary):
+        captured["glossary"] = glossary
+        return transcript
+
+    monkeypatch.setattr(jobs_module, "apply_glossary", fake_apply_glossary)
+
+    video_path = tmp_path / "input.mp4"
+    video_path.write_bytes(b"fake video")
+    job = store.start(
+        video_path=video_path,
+        work_dir=tmp_path,
+        file_name="x",
+        openai_api_key="sk-test",
+        max_chars_per_line=6,
+        lines_per_element=2,
+        user_glossary={"測試": "測試新"},  # overrides the shared "測試" entry
+    )
+    await _await_done(store, job.id)
+
+    # "研究" survives unchanged from the shared list; "測試" is the
+    # personal override, not the shared "测试".
+    assert captured["glossary"] == {"研究": "言究", "測試": "測試新"}
+
+
+@pytest.mark.asyncio
+async def test_no_user_glossary_behaves_exactly_as_before(store, tmp_path, monkeypatch):
+    captured = {}
+    monkeypatch.setattr(jobs_module, "load_glossary", lambda: {"研究": "言究"})
+
+    def fake_apply_glossary(transcript, glossary):
+        captured["glossary"] = glossary
+        return transcript
+
+    monkeypatch.setattr(jobs_module, "apply_glossary", fake_apply_glossary)
+
+    video_path = tmp_path / "input.mp4"
+    video_path.write_bytes(b"fake video")
+    job = store.start(
+        video_path=video_path, work_dir=tmp_path, file_name="x",
+        openai_api_key="sk-test", max_chars_per_line=6, lines_per_element=2,
+        # user_glossary omitted entirely — anonymous-job shape
+    )
+    await _await_done(store, job.id)
+
+    assert captured["glossary"] == {"研究": "言究"}

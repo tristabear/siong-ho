@@ -114,6 +114,7 @@ class JobStore:
         openai_api_key: str,
         max_chars_per_line: int,
         lines_per_element: int,
+        user_glossary: Optional[dict] = None,
     ) -> Job:
         if self._active >= MAX_CONCURRENT_JOBS:
             raise CapacityError()
@@ -123,7 +124,9 @@ class JobStore:
         self._active += 1
         self._prune_old_jobs(keep_id=job.id)
         job.task = asyncio.create_task(
-            self._run(job, video_path, openai_api_key, max_chars_per_line, lines_per_element)
+            self._run(
+                job, video_path, openai_api_key, max_chars_per_line, lines_per_element, user_glossary
+            )
         )
         return job
 
@@ -155,10 +158,16 @@ class JobStore:
         openai_api_key: str,
         max_chars_per_line: int,
         lines_per_element: int,
+        user_glossary: Optional[dict] = None,
     ) -> None:
         audio_path = job.work_dir / "audio.mp3"
         try:
             glossary = load_glossary()
+            if user_glossary:
+                # Personal terms layer on top of the shared base and win
+                # any conflict — a logged-in user's own corrections, not a
+                # replacement for what every anonymous job already gets.
+                glossary = {**glossary, **user_glossary}
 
             job.stage, job.message = "audio", "Extracting audio"
             await asyncio.to_thread(extract_audio, str(video_path), str(audio_path))
