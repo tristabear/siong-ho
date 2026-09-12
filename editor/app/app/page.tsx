@@ -16,6 +16,7 @@ import {
   docFromElements,
   editLine,
   explodeNewlines,
+  isCaptionDoc,
   isElementJson,
   mergeBlockUp,
   mergeLineBackwards,
@@ -236,17 +237,31 @@ export default function Page() {
 
   async function loadProject(id: string) {
     setShowProjects(false);
-    const res = await fetch(`/api/projects/${id}`);
-    if (!res.ok) return;
-    const data = await res.json();
-    if (!isElementJson(data.elements)) return;
-    setDoc(rehydrate(docFromElements(data.elements)));
-    setFileName(data.file_name);
-    setMaxChars(data.max_chars_per_line ?? DEFAULT_MAX_CHARS);
-    setProjectId(data.id);
-    setAudioUrl(null);
-    setRestored(false);
-    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${id}`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "載入專案失敗，請稍後再試。");
+        return;
+      }
+      const data = await res.json();
+      // A saved project's elements are the editor's own document shape
+      // (Block[]), written straight from `doc` on autosave — not pipeline
+      // ElementJson, which is a different shape entirely.
+      if (!isCaptionDoc(data.elements)) {
+        setError("載入專案失敗：資料格式錯誤。");
+        return;
+      }
+      setDoc(rehydrate(data.elements));
+      setFileName(data.file_name);
+      setMaxChars(data.max_chars_per_line ?? DEFAULT_MAX_CHARS);
+      setProjectId(data.id);
+      setAudioUrl(null);
+      setRestored(false);
+      setError(null);
+    } catch {
+      setError("載入專案失敗，請檢查網路連線。");
+    }
   }
 
   async function deleteProject(id: string) {

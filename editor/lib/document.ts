@@ -64,6 +64,30 @@ export function isElementJson(value: unknown): value is ElementJson[] {
   );
 }
 
+/** A saved project's `elements` column holds the editor's own document
+ *  shape (Block[]), not pipeline ElementJson — it's written straight from
+ *  `doc` on autosave. Loading it back needs this guard, never
+ *  isElementJson()/docFromElements(), which are for the pipeline's raw
+ *  output only. */
+export function isCaptionDoc(value: unknown): value is CaptionDoc {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (block) =>
+        block &&
+        typeof block === "object" &&
+        Array.isArray((block as Block).lines) &&
+        (block as Block).lines.every(
+          (line) =>
+            line &&
+            typeof line === "object" &&
+            Array.isArray((line as Line).tokens) &&
+            (line as Line).tokens.every((tk) => tk && typeof tk.t === "string")
+        )
+    )
+  );
+}
+
 function findLine(doc: CaptionDoc, lineId: string) {
   for (let b = 0; b < doc.length; b++) {
     for (let l = 0; l < doc[b].lines.length; l++) {

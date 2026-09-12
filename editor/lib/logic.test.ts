@@ -15,6 +15,7 @@ import {
   breakBlockAtLine,
   mergeBlockUp,
   editLine,
+  isCaptionDoc,
   isElementJson,
   splitLineIntoNewBlock,
 } from "./document.ts";
@@ -250,4 +251,20 @@ test("project title truncates long text on a code point boundary, not mid-surrog
 test("project title falls back to empty for a doc with no text yet", () => {
   const doc = docFromElements([{ lines: ["   "] }]);
   assert.equal(deriveProjectTitle(doc), "");
+});
+
+test("isCaptionDoc accepts a saved project's own Block[] shape", () => {
+  const doc = docFromElements([{ lines: ["台北車站"] }]);
+  assert.equal(isCaptionDoc(doc), true);
+});
+
+test("isCaptionDoc rejects pipeline ElementJson — the bug that made loadProject silently no-op", () => {
+  // A saved project's `elements` column holds Block[] (lines are Line
+  // objects with a tokens array), not ElementJson (lines are plain
+  // strings). loadProject once ran isElementJson()/docFromElements() on
+  // real Block[] data, which always failed this shape check and returned
+  // early — after already collapsing the project list — so clicking a
+  // saved project looked like it just closed the list and did nothing.
+  const elementJson = [{ lines: ["台北車站"] }];
+  assert.equal(isCaptionDoc(elementJson), false);
 });
