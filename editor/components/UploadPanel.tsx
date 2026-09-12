@@ -27,6 +27,13 @@ const STEPS = [
 ] as const;
 
 const POLL_MS = 1000;
+// A dropped connection between the editor and the processing service mid
+// upload (observed in production as an intermittent Fly.io inter-app relay
+// failure on large files) is transient, not a real failure — the fix is to
+// resend the file, which the browser can still do since it holds the
+// original File object. Retry automatically before bothering the user.
+const MAX_UPLOAD_RETRIES = 2;
+const RETRY_DELAY_MS = 2000;
 
 function formatElapsed(ms: number): string {
   const total = Math.floor(ms / 1000);
@@ -44,6 +51,7 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [dragOver, setDragOver] = useState(false);
+  const [retryNotice, setRetryNotice] = useState<string | null>(null);
 
   const fileInput = useRef<HTMLInputElement | null>(null);
   const jobId = useRef<string | null>(null);
@@ -113,15 +121,18 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
   );
 
   const upload = useCallback(
-    (file: File) => {
+    (file: File, attempt = 0) => {
       cancelled.current = false;
       setPhase("uploading");
       setStage("upload");
       setUploadPercent(0);
       setError(null);
       setDetail(null);
-      setStartedAt(Date.now());
-      setElapsed(0);
+      setRetryNotice(null);
+      if (attempt === 0) {
+        setStartedAt(Date.now());
+        setElapsed(0);
+      }
 
       const params = new URLSearchParams({
         filename: file.name,
@@ -142,6 +153,21 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
         if (e.lengthComputable) setUploadPercent(Math.round((e.loaded / e.total) * 100));
       };
 
+      // A dropped connection to the processing service (surfaced as a 502
+      // from the Next.js proxy, or an XHR-level network error) is worth
+      // retrying with a fresh upload; anything else (bad key, rate limit,
+      // file too large) is a real failure retrying can't fix.
+      function retryOrFail(message: string, extra?: string | null) {
+        if (attempt < MAX_UPLOAD_RETRIES && !cancelled.current) {
+          setRetryNotice(`連線中斷，正在重新上傳…（第 ${attempt + 1} 次重試）`);
+          setTimeout(() => {
+            if (!cancelled.current) upload(file, attempt + 1);
+          }, RETRY_DELAY_MS);
+          return;
+        }
+        fail(message, extra);
+      }
+
       request.onload = () => {
         xhr.current = null;
         let body: { jobId?: string; error?: string; detail?: string } = {};
@@ -151,6 +177,10 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
           /* fall through to the status check below */
         }
         if (request.status !== 202 || !body.jobId) {
+          if (request.status === 502) {
+            retryOrFail(body.error ?? "上傳失敗（502）。", body.detail);
+            return;
+          }
           fail(body.error ?? `上傳失敗（${request.status}）。`, body.detail);
           return;
         }
@@ -162,7 +192,7 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
 
       request.onerror = () => {
         xhr.current = null;
-        fail("無法連線到伺服器，請檢查網路連線後再試一次。");
+        retryOrFail("無法連線到伺服器，請檢查網路連線後再試一次。");
       };
 
       request.send(file);
@@ -184,6 +214,7 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
     }
     setPhase("idle");
     setStartedAt(null);
+    setRetryNotice(null);
   }, []);
 
   useEffect(() => () => { cancelled.current = true; }, []);
@@ -247,6 +278,11 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
 
       {busy && (
         <>
+          {retryNotice && (
+            <div className="notice">
+              <strong>{retryNotice}</strong>
+            </div>
+          )}
           <ol className="steps">
             {STEPS.map((step, i) => {
               const state =
