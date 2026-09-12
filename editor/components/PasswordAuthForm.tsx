@@ -3,10 +3,19 @@
 import { useState } from "react";
 import type { SupabaseAuth } from "@/lib/supabase/useSupabaseAuth";
 
-type Props = Pick<SupabaseAuth, "signInWithPassword" | "signUpWithPassword">;
+type Props = Pick<SupabaseAuth, "signInWithPassword" | "signUpWithPassword"> & {
+  /** Most first-time visitors don't have an account yet, so callers on a
+   * first-run screen should default to "signup"; a "登入" button elsewhere
+   * in the app should default to "signin". */
+  defaultMode?: "signin" | "signup";
+};
 
-export default function PasswordAuthForm({ signInWithPassword, signUpWithPassword }: Props) {
-  const [mode, setMode] = useState<"signin" | "signup">("signin");
+export default function PasswordAuthForm({
+  signInWithPassword,
+  signUpWithPassword,
+  defaultMode = "signin",
+}: Props) {
+  const [mode, setMode] = useState<"signin" | "signup">(defaultMode);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);

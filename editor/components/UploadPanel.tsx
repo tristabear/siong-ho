@@ -162,7 +162,7 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
 
       request.onerror = () => {
         xhr.current = null;
-        fail("無法連線到伺服器，請確認 npm run dev 仍在執行。");
+        fail("無法連線到伺服器，請檢查網路連線後再試一次。");
       };
 
       request.send(file);

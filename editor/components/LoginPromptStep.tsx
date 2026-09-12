@@ -20,17 +20,21 @@ export default function LoginPromptStep({ onSkip, signInWithPassword, signUpWith
 
       <main className="shell">
         <section className="onboarding-step">
-          <h2 className="onboarding-heading">要登入嗎？</h2>
+          <h2 className="onboarding-heading">要辦一個帳號嗎？</h2>
 
           <div className="onboarding-columns">
             <div className="onboarding-card">
-              <p className="onboarding-kicker">有帳號</p>
-              <h3>登入</h3>
+              <p className="onboarding-kicker">第一次使用</p>
+              <h3>建立帳號</h3>
               <ul className="onboarding-benefits">
                 <li>跨裝置查看已儲存的專案</li>
                 <li>建立專屬於你的詞彙修正清單</li>
               </ul>
-              <PasswordAuthForm signInWithPassword={signInWithPassword} signUpWithPassword={signUpWithPassword} />
+              <PasswordAuthForm
+                signInWithPassword={signInWithPassword}
+                signUpWithPassword={signUpWithPassword}
+                defaultMode="signup"
+              />
             </div>
 
             <div className="onboarding-or"><span>或</span></div>

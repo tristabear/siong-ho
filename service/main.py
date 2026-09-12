@@ -54,7 +54,7 @@ async def start_job(
 ):
     openai_key = request.headers.get("x-openai-key", "")
     if not openai_key:
-        raise HTTPException(status_code=400, detail="Missing x-openai-key header.")
+        raise HTTPException(status_code=400, detail="缺少 OpenAI API 金鑰。")
 
     user_glossary_header = request.headers.get("x-user-glossary")
     user_glossary: dict | None = None
@@ -62,20 +62,20 @@ async def start_job(
         try:
             user_glossary = json.loads(user_glossary_header)
         except json.JSONDecodeError:
-            raise HTTPException(status_code=400, detail="Malformed x-user-glossary header.")
+            raise HTTPException(status_code=400, detail="詞彙格式錯誤。")
         if not isinstance(user_glossary, dict):
-            raise HTTPException(status_code=400, detail="Malformed x-user-glossary header.")
+            raise HTTPException(status_code=400, detail="詞彙格式錯誤。")
         # The container being a dict isn't enough: apply_glossary() does string
         # work on every key and value, so {"a": 123} would sail through here,
         # get a 202, and only then blow up with a TypeError inside the
         # background task, where the client can never learn about it. Reject it
         # here, synchronously, like any other malformed header.
         if not all(isinstance(k, str) and isinstance(v, str) for k, v in user_glossary.items()):
-            raise HTTPException(status_code=400, detail="Malformed x-user-glossary header.")
+            raise HTTPException(status_code=400, detail="詞彙格式錯誤。")
 
     content_length = request.headers.get("content-length")
     if content_length and int(content_length) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=413, detail="File too large.")
+        raise HTTPException(status_code=413, detail="檔案過大。")
 
     work_dir = Path(tempfile.mkdtemp(prefix="caption-tool-"))
     video_path = work_dir / f"input{_safe_extension(filename)}"
@@ -95,7 +95,7 @@ async def start_job(
             async for chunk in request.stream():
                 size += len(chunk)
                 if size > MAX_UPLOAD_BYTES:
-                    raise HTTPException(status_code=413, detail="File too large.")
+                    raise HTTPException(status_code=413, detail="檔案過大。")
                 f.write(chunk)
 
         try:
@@ -110,7 +110,7 @@ async def start_job(
             )
         except CapacityError as exc:
             raise HTTPException(
-                status_code=429, detail="Busy processing other videos — try again shortly."
+                status_code=429, detail="系統目前處理中的影片較多，請稍後再試。"
             ) from exc
     except BaseException:
         shutil.rmtree(work_dir, ignore_errors=True)
@@ -123,7 +123,7 @@ async def start_job(
 async def get_job(job_id: str):
     job = job_store.get(job_id)
     if not job:
-        raise HTTPException(status_code=404, detail="That job is no longer available.")
+        raise HTTPException(status_code=404, detail="這個工作已經不存在了。")
     return job.to_dict()
 
 
@@ -131,7 +131,7 @@ async def get_job(job_id: str):
 async def job_audio(job_id: str, request: Request):
     job = job_store.get(job_id)
     if not job or not job.audio_path or not job.audio_path.exists():
-        raise HTTPException(status_code=404, detail="No audio available.")
+        raise HTTPException(status_code=404, detail="沒有可播放的音訊。")
 
     size = job.audio_path.stat().st_size
     range_header = request.headers.get("range")
@@ -151,11 +151,11 @@ async def job_audio(job_id: str, request: Request):
     unsatisfiable = {"Content-Range": f"bytes */{size}"}
     match = re.fullmatch(r"bytes=(\d+)-(\d*)", range_header.strip())
     if not match:
-        raise HTTPException(status_code=416, detail="Invalid range", headers=unsatisfiable)
+        raise HTTPException(status_code=416, detail="範圍無效。", headers=unsatisfiable)
     start = int(match.group(1))
     end = min(int(match.group(2)), size - 1) if match.group(2) else size - 1
     if start >= size or end < start:
-        raise HTTPException(status_code=416, detail="Invalid range", headers=unsatisfiable)
+        raise HTTPException(status_code=416, detail="範圍無效。", headers=unsatisfiable)
 
     with open(job.audio_path, "rb") as f:
         f.seek(start)

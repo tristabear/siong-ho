@@ -15,7 +15,7 @@ const MAX_ENTRIES_PER_USER = 100;
 export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return Response.json({ error: "請先登入。" }, { status: 401 });
 
   const { data, error } = await supabase
     .from("glossary_entries")
@@ -23,14 +23,17 @@ export async function GET() {
     .eq("user_id", user.id)
     .order("source", { ascending: true });
 
-  if (error) return Response.json({ error: error.message }, { status: 500 });
+  if (error) {
+    console.error("Failed to list glossary entries:", error.message);
+    return Response.json({ error: "載入詞彙失敗，請稍後再試。" }, { status: 500 });
+  }
   return Response.json(data);
 }
 
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (!user) return Response.json({ error: "請先登入。" }, { status: 401 });
 
   const body = await request.json();
   const source = typeof body.source === "string" ? body.source.trim() : "";
@@ -43,7 +46,10 @@ export async function POST(request: Request) {
     .from("glossary_entries")
     .select("id", { count: "exact", head: true })
     .eq("user_id", user.id);
-  if (countError) return Response.json({ error: countError.message }, { status: 500 });
+  if (countError) {
+    console.error("Failed to count glossary entries:", countError.message);
+    return Response.json({ error: "新增失敗，請稍後再試。" }, { status: 500 });
+  }
   if ((count ?? 0) >= MAX_ENTRIES_PER_USER) {
     return Response.json(
       { error: `最多只能新增 ${MAX_ENTRIES_PER_USER} 筆詞彙。` },
@@ -61,7 +67,8 @@ export async function POST(request: Request) {
     if (error.code === "23505") {
       return Response.json({ error: "這個字詞已經存在。" }, { status: 409 });
     }
-    return Response.json({ error: error.message }, { status: 500 });
+    console.error("Failed to insert glossary entry:", error.message);
+    return Response.json({ error: "新增失敗，請稍後再試。" }, { status: 500 });
   }
   return Response.json(data, { status: 201 });
 }

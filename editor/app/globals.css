@@ -120,6 +120,7 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .wordmark {
@@ -762,6 +763,14 @@ code.inline {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.key-manage-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
 }
 
 .save-status {

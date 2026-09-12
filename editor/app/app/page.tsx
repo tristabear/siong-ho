@@ -5,7 +5,7 @@ import BlockCard from "@/components/BlockCard";
 import BrandHeader from "@/components/BrandHeader";
 import UploadPanel from "@/components/UploadPanel";
 import AuthPanel from "@/components/AuthPanel";
-import ApiKeyGate, { ApiKeyButton } from "@/components/ApiKeyGate";
+import ApiKeyGate from "@/components/ApiKeyGate";
 import LoginPromptStep from "@/components/LoginPromptStep";
 import { useSupabaseAuth } from "@/lib/supabase/useSupabaseAuth";
 import type { CaptionDoc } from "@/lib/document";
@@ -367,12 +367,11 @@ export default function Page() {
                 </button>
               </div>
             )}
-            {user && (
+            {!doc && user && (
               <a href="/glossary" className="btn btn-quiet">
                 我的詞彙
               </a>
             )}
-            <ApiKeyButton />
             <AuthPanel
               user={user}
               signInWithPassword={signInWithPassword}

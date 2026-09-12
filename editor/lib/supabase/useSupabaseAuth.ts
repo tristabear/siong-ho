@@ -16,6 +16,25 @@ export type SupabaseAuth = {
   signOut(): Promise<void>;
 };
 
+// Supabase's GoTrue returns these as plain English strings — there's no
+// error code to switch on for the common cases, only substring matching.
+// Anything unrecognized falls back to a generic Chinese message rather
+// than leaking English to the user.
+function translateAuthError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes("invalid login credentials")) return "電子郵件或密碼不正確。";
+  if (lower.includes("already registered") || lower.includes("already exists")) {
+    return "這個電子郵件已經註冊過了，請改用登入。";
+  }
+  if (lower.includes("password should be at least")) return "密碼至少需要 6 個字元。";
+  if (lower.includes("unable to validate email") || lower.includes("invalid email")) {
+    return "電子郵件格式不正確。";
+  }
+  if (lower.includes("email not confirmed")) return "這個帳號尚未完成驗證。";
+  if (lower.includes("rate limit")) return "嘗試次數過多，請稍後再試。";
+  return "發生錯誤，請稍後再試。";
+}
+
 export function useSupabaseAuth(): SupabaseAuth {
   const [user, setUser] = useState<User | null | undefined>(undefined);
   const supabase = useMemo(() => createClient(), []);
@@ -32,12 +51,12 @@ export function useSupabaseAuth(): SupabaseAuth {
 
   async function signInWithPassword(email: string, password: string): Promise<string | null> {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return error ? error.message : null;
+    return error ? translateAuthError(error.message) : null;
   }
 
   async function signUpWithPassword(email: string, password: string): Promise<string | null> {
     const { error } = await supabase.auth.signUp({ email, password });
-    return error ? error.message : null;
+    return error ? translateAuthError(error.message) : null;
   }
 
   async function signOut() {

@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: Context) {
       return new Response(upstream.body, { status: 416, headers: upstream.headers });
     }
     if (!upstream.ok) {
-      return Response.json({ error: "Processing service unavailable." }, { status: 502 });
+      return Response.json({ error: "處理服務暫時無法使用。" }, { status: 502 });
     }
 
     return new Response(upstream.body, { status: upstream.status, headers: upstream.headers });

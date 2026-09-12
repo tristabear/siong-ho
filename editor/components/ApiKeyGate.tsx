@@ -17,6 +17,7 @@ type Props = {
 export default function ApiKeyGate({ children }: Props) {
   const [key, setKey] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [showChange, setShowChange] = useState(false);
 
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY) ?? "";
@@ -28,6 +29,14 @@ export default function ApiKeyGate({ children }: Props) {
     if (!trimmed.startsWith("sk-")) return;
     localStorage.setItem(STORAGE_KEY, trimmed);
     setKey(trimmed);
+    setShowChange(false);
+    setDraft("");
+  }
+
+  function clear() {
+    localStorage.removeItem(STORAGE_KEY);
+    setKey("");
+    setShowChange(false);
   }
 
   // Still mounting — don't flash the gate on a returning user.
@@ -64,9 +73,17 @@ export default function ApiKeyGate({ children }: Props) {
           <summary>怎麼取得金鑰？</summary>
           <ol>
             <li>前往 platform.openai.com，註冊或登入帳號。</li>
-            <li>在「Billing」加入付款方式（OpenAI 的 API 是用量計費，需要先設定才能建立金鑰）。</li>
-            <li>回到「API keys」頁面，點擊「Create new secret key」。</li>
-            <li>複製產生的金鑰（以 sk- 開頭），貼到上方欄位。</li>
+            <li>
+              左側選單找到「Billing」，加入一組付款方式（OpenAI 是用量計費，需要先設定
+              付款方式才能建立金鑰；用量非常低，一小時影片的辨識費用通常不到一杯咖啡）。
+            </li>
+            <li>前往「API keys」頁面，點擊「Create new secret key」。</li>
+            <li>如果它要你選擇「Project」：保留預設的項目即可，不需要另外建立。</li>
+            <li>
+              如果它問「Expiration」（金鑰有效期限）：選「No expiration」（永不過期），
+              否則金鑰到期後會失效，屆時得回來重新設定一次。
+            </li>
+            <li>點擊「Create secret key」，複製出現的金鑰（以 sk- 開頭），貼到上方欄位。</li>
           </ol>
         </details>
 
@@ -84,58 +101,19 @@ export default function ApiKeyGate({ children }: Props) {
     );
   }
 
-  return <>{children}</>;
-}
-
-export function ApiKeyButton() {
-  const [show, setShow] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [hasKey, setHasKey] = useState(false);
-
-  useEffect(() => {
-    setHasKey(Boolean(localStorage.getItem(STORAGE_KEY)));
-  }, []);
-
-  function save() {
-    const trimmed = draft.trim();
-    if (!trimmed.startsWith("sk-")) return;
-    localStorage.setItem(STORAGE_KEY, trimmed);
-    setHasKey(true);
-    setShow(false);
-    setDraft("");
-  }
-
-  function clear() {
-    localStorage.removeItem(STORAGE_KEY);
-    setHasKey(false);
-    setShow(false);
-  }
-
   return (
     <>
-      <button
-        type="button"
-        className={`btn btn-quiet ${hasKey ? "" : "btn-warn"}`}
-        onClick={() => setShow(true)}
-        title="管理 OpenAI API 金鑰"
-      >
-        {hasKey ? "API 金鑰 ✓" : "設定金鑰"}
-      </button>
+      <div className="key-manage-row">
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => setShowChange(true)}>
+          更換 API 金鑰
+        </button>
+      </div>
 
-      {show && (
+      {showChange && (
         <ModalPortal>
-          <div className="auth-modal-backdrop" onClick={() => setShow(false)}>
+          <div className="auth-modal-backdrop" onClick={() => setShowChange(false)}>
             <div className="auth-modal" onClick={(e) => e.stopPropagation()}>
-              <h2 className="auth-title">{hasKey ? "更換 API 金鑰" : "設定 OpenAI API 金鑰"}</h2>
-              {!hasKey && (
-                <p className="auth-lead">
-                  前往{" "}
-                  <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">
-                    platform.openai.com/api-keys
-                  </a>{" "}
-                  取得金鑰。金鑰只存在這台裝置的瀏覽器中。
-                </p>
-              )}
+              <h2 className="auth-title">更換 API 金鑰</h2>
               <label className="field">
                 API 金鑰
                 <input
@@ -148,12 +126,10 @@ export function ApiKeyButton() {
                 />
               </label>
               <div className="auth-actions">
-                {hasKey && (
-                  <button type="button" className="btn btn-quiet btn-danger" onClick={clear}>
-                    清除
-                  </button>
-                )}
-                <button type="button" className="btn btn-quiet" onClick={() => setShow(false)}>
+                <button type="button" className="btn btn-quiet btn-danger" onClick={clear}>
+                  清除
+                </button>
+                <button type="button" className="btn btn-quiet" onClick={() => setShowChange(false)}>
                   取消
                 </button>
                 <button
@@ -169,6 +145,8 @@ export function ApiKeyButton() {
           </div>
         </ModalPortal>
       )}
+
+      {children}
     </>
   );
 }

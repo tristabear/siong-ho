@@ -15,12 +15,12 @@ function clampInt(value: string | null, fallback: number, min: number, max: numb
 
 export async function POST(request: Request) {
   if (!request.body) {
-    return Response.json({ error: "No file was uploaded." }, { status: 400 });
+    return Response.json({ error: "沒有上傳任何檔案。" }, { status: 400 });
   }
 
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (!contentLength || contentLength > MAX_UPLOAD_BYTES) {
-    return Response.json({ error: "File is missing or too large (max 500MB)." }, { status: 413 });
+    return Response.json({ error: "檔案遺失或太大（上限 500MB）。" }, { status: 413 });
   }
 
   const rateLimit = await checkRateLimit(request);
@@ -30,14 +30,14 @@ export async function POST(request: Request) {
         ? { "Retry-After": String(rateLimit.retryAfterSeconds) }
         : undefined;
     return Response.json(
-      { error: "Too many uploads from this address. Try again later." },
+      { error: "這個網路位置上傳次數過多，請稍後再試。" },
       { status: 429, headers }
     );
   }
 
   const openaiApiKey = request.headers.get("x-openai-key");
   if (!openaiApiKey) {
-    return Response.json({ error: "Missing OpenAI API key." }, { status: 400 });
+    return Response.json({ error: "缺少 OpenAI API 金鑰。" }, { status: 400 });
   }
 
   const url = new URL(request.url);

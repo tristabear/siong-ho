@@ -14,10 +14,7 @@ function requireConfig(): { url: string; secret: string } {
   const url = process.env.PIPELINE_SERVICE_URL;
   const secret = process.env.PIPELINE_SHARED_SECRET;
   if (!url || !secret) {
-    throw new PipelineServiceError(
-      "Pipeline service is not configured. Set PIPELINE_SERVICE_URL and PIPELINE_SHARED_SECRET.",
-      500
-    );
+    throw new PipelineServiceError("處理服務尚未設定完成，請聯絡管理員。", 500);
   }
   return { url, secret };
 }
@@ -30,7 +27,10 @@ async function callService(path: string, init: RequestInit): Promise<Response> {
       headers: { ...init.headers, "x-pipeline-secret": secret },
     });
   } catch {
-    throw new PipelineServiceError("Processing service unavailable. Try again shortly.", 502);
+    // Usually a dropped connection mid-upload rather than the service
+    // actually being down — re-uploading (a fresh stream from the start)
+    // is the real fix, not just waiting.
+    throw new PipelineServiceError("與處理服務的連線中斷了，請重新上傳一次影片。", 502);
   }
 }
 
@@ -69,7 +69,7 @@ export async function startPipelineJob(
   });
   if (!response.ok) {
     const detail = await response.json().catch(() => ({}));
-    throw new PipelineServiceError(detail.detail ?? "Could not start the job.", response.status);
+    throw new PipelineServiceError(detail.detail ?? "無法啟動處理工作。", response.status);
   }
   return response.json();
 }
@@ -77,7 +77,7 @@ export async function startPipelineJob(
 export async function getPipelineJob(jobId: string): Promise<unknown | null> {
   const response = await callService(`/jobs/${jobId}`, { method: "GET" });
   if (response.status === 404) return null;
-  if (!response.ok) throw new PipelineServiceError("Could not reach the processing service.", 502);
+  if (!response.ok) throw new PipelineServiceError("無法連接到處理服務。", 502);
   return response.json();
 }
 

@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: Context) {
   try {
     const job = await getPipelineJob(jobId);
     if (!job) {
-      return Response.json({ error: "That job is no longer available." }, { status: 404 });
+      return Response.json({ error: "這個工作已經不存在了。" }, { status: 404 });
     }
     return Response.json(job);
   } catch (err) {
