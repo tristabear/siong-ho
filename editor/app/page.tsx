@@ -1,10 +1,10 @@
 import BrandHeader from "@/components/BrandHeader";
 
 const steps = [
-  "上傳影片",
+  "影片剪輯完成（片頭片尾、內容都剪好）之後再上傳",
   "生成逐字稿",
   "手機編輯校對、分段換行",
-  "匯出標準 SRT 字幕檔，可直接匯入 VLLO、Suila 等手機影片剪輯 app",
+  "匯出標準 SRT 字幕檔，匯入回原本剪輯的 app（VLLO、Suila 等）調整樣式",
 ];
 
 export default function LandingPage() {
@@ -27,6 +27,10 @@ export default function LandingPage() {
 
         <section className="landing-section">
           <h3 className="landing-kicker">怎麼運作</h3>
+          <p className="landing-note">
+            建議把上字幕排在剪輯的最後一步——時間軸會對應到最終畫面，之後如果又剪片，
+            字幕才不會跟著跑掉。
+          </p>
           <ol className="landing-steps">
             {steps.map((step, i) => (
               <li className="landing-step" key={step}>

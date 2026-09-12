@@ -51,6 +51,7 @@ export default function ApiKeyGate({ children }: Props) {
           為了使用這項服務，您需要提供一組專屬的「通行碼（即 API 金鑰）」。
           使用您自己的通行碼，費用會直接由您的 OpenAI 帳號扣款，大約一分鐘
           只需 0.19 台幣 ᯠ_   ̫ _ᯄ
+          <br />
           🔒 安全提示：您的通行碼只會安全地存放在「這台手機」上，絕對不會傳送給我們。
           也因為這樣，通行碼是跟著「裝置」而不是跟著「帳號」～
           如果換了別台裝置，或是這台裝置切換給其他人登入，都需要重新輸入一次喔！
@@ -79,8 +80,11 @@ export default function ApiKeyGate({ children }: Props) {
           <ol>
             <li>前往 platform.openai.com/api-keys，用 Google、Microsoft 等帳號或電子郵件註冊。</li>
             <li>新帳號會請你命名一個組織（Organization）與專案（Project），並選擇方案 —— 選「Free」即可。</li>
-            <li>系統會自動建立一組金鑰並顯示出來，請即！刻！複製它（以 sk- 開頭），並貼到上方欄位。</li>
-            <li>（注意：此金鑰只會顯示一次，離開頁面後就無法重新查看囉！）</li>
+            <li>
+              系統會自動建立一組金鑰並顯示出來，請即！刻！複製它（以 sk- 開頭），並貼到上方欄位。
+              <br />
+              注意：此金鑰只會顯示一次，離開頁面後就無法重新查看囉！
+            </li>
           </ol>
           <p>
             已經有 OpenAI 帳號的話，直接在「API keys」頁面點「Create new secret key」；
