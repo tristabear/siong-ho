@@ -38,6 +38,7 @@ type SavedProjectMeta = {
   file_name: string;
   max_chars_per_line: number;
   updated_at: string;
+  elements: unknown;
 };
 
 function download(filename: string, content: string, mime: string, bom = false) {
@@ -163,13 +164,12 @@ export default function Page() {
     autosaveTimer.current = setTimeout(() => {
       if (!userRef.current) return;
       const currentProjectId = projectIdRef.current;
-      const title = deriveProjectTitle(doc) || fileName;
       fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: currentProjectId ?? undefined,
-          name: title,
+          name: fileName,
           file_name: fileName,
           elements: doc,
           max_chars_per_line: maxChars,
@@ -181,7 +181,14 @@ export default function Page() {
             projectIdRef.current = data.id;
             setProjectId(data.id);
             setProjects((prev) => [
-              { id: data.id, name: title, file_name: fileName, max_chars_per_line: maxChars, updated_at: new Date().toISOString() },
+              {
+                id: data.id,
+                name: fileName,
+                file_name: fileName,
+                max_chars_per_line: maxChars,
+                updated_at: new Date().toISOString(),
+                elements: doc,
+              },
               ...prev,
             ]);
           }
@@ -269,6 +276,36 @@ export default function Page() {
     setProjects((prev) => prev.filter((p) => p.id !== id));
     if (projectId === id) {
       setProjectId(null);
+    }
+  }
+
+  // Renames only the list label — file_name (the original upload's name,
+  // used for exports) and the project's actual content are untouched.
+  async function renameProject(p: SavedProjectMeta) {
+    const nextName = window.prompt("專案名稱", p.name);
+    if (nextName === null) return;
+    const trimmed = nextName.trim();
+    if (!trimmed || trimmed === p.name) return;
+    try {
+      const res = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: p.id,
+          name: trimmed,
+          file_name: p.file_name,
+          elements: p.elements,
+          max_chars_per_line: p.max_chars_per_line,
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        setError(body.error ?? "重新命名失敗，請稍後再試。");
+        return;
+      }
+      setProjects((prev) => prev.map((proj) => (proj.id === p.id ? { ...proj, name: trimmed } : proj)));
+    } catch {
+      setError("重新命名失敗，請檢查網路連線。");
     }
   }
 
@@ -454,29 +491,40 @@ export default function Page() {
                 </div>
                 {showProjects && (
                   <ul className="project-list">
-                    {projects.map((p) => (
-                      <li key={p.id} className="project-item">
-                        <button
-                          type="button"
-                          className="project-name"
-                          onClick={() => loadProject(p.id)}
-                        >
-                          {p.name}
-                          <span className="project-date">
-                            {new Date(p.updated_at).toLocaleDateString("zh-TW")}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-quiet btn-danger btn-sm"
-                          onClick={() => {
-                            if (window.confirm(`刪除「${p.name}」？`)) deleteProject(p.id);
-                          }}
-                        >
-                          刪除
-                        </button>
-                      </li>
-                    ))}
+                    {projects.map((p) => {
+                      const preview = isCaptionDoc(p.elements) ? deriveProjectTitle(p.elements) : "";
+                      return (
+                        <li key={p.id} className="project-item">
+                          <button
+                            type="button"
+                            className="project-name"
+                            onClick={() => loadProject(p.id)}
+                          >
+                            {p.name}
+                            {preview && <span className="project-preview">{preview}</span>}
+                            <span className="project-date">
+                              {new Date(p.updated_at).toLocaleDateString("zh-TW")}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-quiet btn-sm"
+                            onClick={() => renameProject(p)}
+                          >
+                            重新命名
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-quiet btn-danger btn-sm"
+                            onClick={() => {
+                              if (window.confirm(`刪除「${p.name}」？`)) deleteProject(p.id);
+                            }}
+                          >
+                            刪除
+                          </button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </section>

@@ -9,7 +9,7 @@ export async function GET() {
 
   const { data, error } = await supabase
     .from("projects")
-    .select("id, name, file_name, max_chars_per_line, updated_at")
+    .select("id, name, file_name, max_chars_per_line, updated_at, elements")
     .order("updated_at", { ascending: false });
 
   if (error) {

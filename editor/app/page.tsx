@@ -1,10 +1,10 @@
 import BrandHeader from "@/components/BrandHeader";
 
 const steps = [
-  "影片剪輯完成（片頭片尾、內容都剪好）之後再上傳",
+  "影片剪輯完成之後再上傳",
   "生成逐字稿",
   "手機編輯校對、分段換行",
-  "匯出標準 SRT 字幕檔，匯入回原本剪輯的 app（VLLO、Suila 等）調整樣式",
+  "匯出標準 SRT 字幕檔，匯入回原本剪輯的 app 調整樣式",
 ];
 
 export default function LandingPage() {
