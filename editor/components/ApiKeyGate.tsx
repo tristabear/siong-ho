@@ -72,19 +72,23 @@ export default function ApiKeyGate({ children }: Props) {
         <details className="key-help">
           <summary>怎麼取得金鑰？</summary>
           <ol>
-            <li>前往 platform.openai.com，註冊或登入帳號。</li>
+            <li>前往 platform.openai.com/api-keys，用 Google、Microsoft 帳號或電子郵件註冊 / 登入。</li>
+            <li>如果是新帳號，會請你輸入「組織名稱」（Organization，會順便當作預設專案的名稱），隨意取一個名稱即可。</li>
+            <li>接著選擇方案，選「Free」即可開始使用。</li>
             <li>
-              左側選單找到「Billing」，加入一組付款方式（OpenAI 是用量計費，需要先設定
-              付款方式才能建立金鑰；用量非常低，一小時影片的辨識費用通常不到一杯咖啡）。
+              系統通常會直接用預設名稱幫你建立一組金鑰並顯示出來；如果沒有自動產生，
+              就在「API keys」頁面點擊「Create new secret key」。
             </li>
-            <li>前往「API keys」頁面，點擊「Create new secret key」。</li>
-            <li>如果它要你選擇「Project」：保留預設的項目即可，不需要另外建立。</li>
             <li>
-              如果它問「Expiration」（金鑰有效期限）：選「No expiration」（永不過期），
-              否則金鑰到期後會失效，屆時得回來重新設定一次。
+              如果跳出視窗要你選「Project」：保留預設項目即可。如果問「Expiration」
+              （有效期限）：選「No expiration」（永不過期），比較不會之後忽然失效。
             </li>
-            <li>點擊「Create secret key」，複製出現的金鑰（以 sk- 開頭），貼到上方欄位。</li>
+            <li>複製金鑰（以 sk- 開頭），貼到上方欄位。</li>
           </ol>
+          <p>
+            之後如果免費額度用完，可以在首頁的「Add credits」，或選單（≡）裡的
+            「Go to billing」加值——用量非常低，一小時影片的辨識費用通常不到一杯咖啡。
+          </p>
         </details>
 
         <div className="auth-actions">

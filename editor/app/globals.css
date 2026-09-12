@@ -1201,7 +1201,7 @@ code.inline {
 /* ---------- API key disclosure ---------- */
 
 .key-help {
-  margin-top: 4px;
+  margin-top: 18px;
 }
 
 .key-help summary {
@@ -1216,4 +1216,11 @@ code.inline {
   font-size: 13px;
   color: var(--muted);
   line-height: 1.8;
+}
+
+.key-help p {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--faint);
+  line-height: 1.6;
 }
