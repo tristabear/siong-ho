@@ -12,6 +12,7 @@ import type { CaptionDoc } from "@/lib/document";
 import {
   breakBlockAtLine,
   deleteBlock,
+  deriveProjectTitle,
   docFromElements,
   editLine,
   explodeNewlines,
@@ -153,16 +154,21 @@ export default function Page() {
   useEffect(() => {
     if (!doc) return;
     if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    // Marked "saving" the moment there's something new to persist, not only
+    // once the debounced request actually fires — startOver reads this to
+    // decide whether it's safe to skip its confirmation, so it has to stay
+    // true for the *entire* unsaved window, debounce delay included.
+    if (userRef.current) setSaveStatus("saving");
     autosaveTimer.current = setTimeout(() => {
       if (!userRef.current) return;
       const currentProjectId = projectIdRef.current;
-      setSaveStatus("saving");
+      const title = deriveProjectTitle(doc) || fileName;
       fetch("/api/projects", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: currentProjectId ?? undefined,
-          name: fileName,
+          name: title,
           file_name: fileName,
           elements: doc,
           max_chars_per_line: maxChars,
@@ -174,7 +180,7 @@ export default function Page() {
             projectIdRef.current = data.id;
             setProjectId(data.id);
             setProjects((prev) => [
-              { id: data.id, name: fileName, file_name: fileName, max_chars_per_line: maxChars, updated_at: new Date().toISOString() },
+              { id: data.id, name: title, file_name: fileName, max_chars_per_line: maxChars, updated_at: new Date().toISOString() },
               ...prev,
             ]);
           }
@@ -272,7 +278,13 @@ export default function Page() {
   );
 
   const startOver = useCallback(() => {
-    if (!window.confirm("要放棄目前的字幕，重新上傳影片嗎？")) return;
+    // A logged-in project is genuinely safe to leave without asking only
+    // once its autosave has actually landed — saveStatus stays "saving"
+    // for the whole debounce-plus-request window (see the autosave
+    // effect), not just while the request is in flight, so this can't
+    // race a just-typed edit that hasn't reached Supabase yet.
+    const alreadySaved = user && saveStatus !== "saving" && saveStatus !== "error";
+    if (!alreadySaved && !window.confirm("要放棄目前的字幕，重新上傳影片嗎？")) return;
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* ok */ }
     setDoc(null);
     setError(null);
@@ -280,7 +292,7 @@ export default function Page() {
     setPlayingBlock(null);
     setRestored(false);
     setProjectId(null);
-  }, []);
+  }, [user, saveStatus]);
 
   const handleChangeText = useCallback((lineId: string, nextText: string) => {
     setDoc((current) => {

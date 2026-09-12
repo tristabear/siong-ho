@@ -194,3 +194,22 @@ export function blockText(block: Block): string {
 export function countChars(line: Line): number {
   return line.tokens.length;
 }
+
+/** A saved project's list title, generated from what the video is actually
+ *  about rather than the uploaded file's name — phone exports routinely
+ *  produce meaningless names like "Suila-Export-3E982605-….mp4". Falls
+ *  back to the caller's own default (e.g. the file name) when there is no
+ *  text yet to draw from. */
+export function deriveProjectTitle(doc: CaptionDoc, maxLength = 24): string {
+  const text = doc
+    .flatMap((block) => block.lines.map(lineText))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return "";
+  // Code points, not UTF-16 units — slicing mid-surrogate-pair would
+  // produce an unpaired half and a broken glyph at the truncation point.
+  const chars = Array.from(text);
+  if (chars.length <= maxLength) return text;
+  return chars.slice(0, maxLength).join("").trimEnd() + "…";
+}

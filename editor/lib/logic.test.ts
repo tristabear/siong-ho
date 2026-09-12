@@ -6,8 +6,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import type { Token } from "./tokens.ts";
-import { retokenize, lineText, makeLine, tokenIndexFromStringIndex } from "./tokens.ts";
+import { retokenize, lineText, makeLine, untimedTokens, tokenIndexFromStringIndex } from "./tokens.ts";
 import {
+  deriveProjectTitle,
   docFromElements,
   splitLine,
   mergeLineBackwards,
@@ -232,4 +233,21 @@ test("caret index conversion survives astral characters", () => {
   ]).tokens;
   // "🙂" is two UTF-16 units, so string index 3 is token index 2.
   assert.equal(tokenIndexFromStringIndex(tokens, 3), 2);
+});
+
+test("project title is drawn from the transcript, not the file name", () => {
+  const doc = docFromElements([{ lines: ["台北車站怎麼走"] }, { lines: ["謝謝提醒"] }]);
+  assert.equal(deriveProjectTitle(doc), "台北車站怎麼走 謝謝提醒");
+});
+
+test("project title truncates long text on a code point boundary, not mid-surrogate-pair", () => {
+  const longLine = "一二三四五六七八九十一二三四五六七八九十🙂多出來的字";
+  const doc = [{ id: "b1", lines: [makeLine(untimedTokens(longLine))] }];
+  const title = deriveProjectTitle(doc, 21);
+  assert.equal(title, "一二三四五六七八九十一二三四五六七八九十🙂…");
+});
+
+test("project title falls back to empty for a doc with no text yet", () => {
+  const doc = docFromElements([{ lines: ["   "] }]);
+  assert.equal(deriveProjectTitle(doc), "");
 });
