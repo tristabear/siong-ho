@@ -1205,20 +1205,33 @@ code.inline {
   margin: 0;
 }
 
+.landing-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.landing-card-head .landing-kicker {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+}
+
 .landing-card-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
   background: var(--surface-sunken);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 14px;
 }
 
 .landing-card-icon-glyph {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   background-color: var(--text);
   -webkit-mask-size: contain;
   mask-size: contain;

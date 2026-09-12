@@ -39,10 +39,12 @@ export default function LandingPage() {
 
         <section className="landing-cards">
           <article className="landing-card">
-            <div className="landing-card-icon">
-              <span className="landing-card-icon-glyph icon-caption" aria-hidden="true" />
+            <div className="landing-card-head">
+              <div className="landing-card-icon">
+                <span className="landing-card-icon-glyph icon-caption" aria-hidden="true" />
+              </div>
+              <h3 className="landing-kicker">辨識與校正</h3>
             </div>
-            <h3 className="landing-kicker">辨識與校正</h3>
             <p>
               OpenAI 的 GPT Transcribe 負責語音轉文字，並特別針對台灣用語校正；
               斷詞則交由中研院 CKIP 系統校正。
@@ -50,10 +52,12 @@ export default function LandingPage() {
           </article>
 
           <article className="landing-card">
-            <div className="landing-card-icon">
-              <span className="landing-card-icon-glyph icon-limit" aria-hidden="true" />
+            <div className="landing-card-head">
+              <div className="landing-card-icon">
+                <span className="landing-card-icon-glyph icon-limit" aria-hidden="true" />
+              </div>
+              <h3 className="landing-kicker">編輯預設</h3>
             </div>
-            <h3 className="landing-kicker">編輯預設</h3>
             <p>
               工具建議每行最多 6 個字，避免字幕一次塞太多字，只會紅字提醒、不會強制，
               字數上限標準也可以自行調整。
@@ -61,10 +65,12 @@ export default function LandingPage() {
           </article>
 
           <article className="landing-card">
-            <div className="landing-card-icon">
-              <span className="landing-card-icon-glyph icon-cost" aria-hidden="true" />
+            <div className="landing-card-head">
+              <div className="landing-card-icon">
+                <span className="landing-card-icon-glyph icon-cost" aria-hidden="true" />
+              </div>
+              <h3 className="landing-kicker">費用</h3>
             </div>
-            <h3 className="landing-kicker">費用</h3>
             <p>
               託管由製作者免費提供；OpenAI 的辨識費用由使用者自行負擔（自備金鑰），
               以實際計費為準：一小時的影片，辨識費用不到一杯咖啡的錢 ฅ^•ﻌ•^ฅ
