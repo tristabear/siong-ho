@@ -39,6 +39,9 @@ export default function LandingPage() {
 
         <section className="landing-cards">
           <article className="landing-card">
+            <div className="landing-card-icon">
+              <span className="landing-card-icon-glyph icon-caption" aria-hidden="true" />
+            </div>
             <h3 className="landing-kicker">辨識與校正</h3>
             <p>
               OpenAI 的 GPT Transcribe 負責語音轉文字，並特別針對台灣用語校正；
@@ -47,6 +50,9 @@ export default function LandingPage() {
           </article>
 
           <article className="landing-card">
+            <div className="landing-card-icon">
+              <span className="landing-card-icon-glyph icon-limit" aria-hidden="true" />
+            </div>
             <h3 className="landing-kicker">編輯預設</h3>
             <p>
               工具建議每行最多 6 個字，避免字幕一次塞太多字，只會紅字提醒、不會強制，
@@ -55,6 +61,9 @@ export default function LandingPage() {
           </article>
 
           <article className="landing-card">
+            <div className="landing-card-icon">
+              <span className="landing-card-icon-glyph icon-cost" aria-hidden="true" />
+            </div>
             <h3 className="landing-kicker">費用</h3>
             <p>
               託管由製作者免費提供；OpenAI 的辨識費用由使用者自行負擔（自備金鑰），
