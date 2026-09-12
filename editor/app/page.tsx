@@ -28,8 +28,8 @@ export default function LandingPage() {
         <section className="landing-section">
           <h3 className="landing-kicker">怎麼運作</h3>
           <p className="landing-note">
-            建議把上字幕排在剪輯的最後一步——時間軸會對應到最終畫面，之後如果又剪片，
-            字幕才不會跟著跑掉。
+            建議把「上字幕」排在剪輯的最後一步，時間軸會對應到最後成果，避免剪輯內容後，
+            字幕跟著跑掉。
           </p>
           <ol className="landing-steps">
             {steps.map((step, i) => (
@@ -50,7 +50,7 @@ export default function LandingPage() {
               <h3 className="landing-kicker">辨識與校正</h3>
             </div>
             <p>
-              OpenAI 的 GPT Transcribe 負責語音轉文字，並特別針對台灣用語校正；
+              OpenAI 的 GPT Transcribe 模型負責語音轉文字，並特別針對台灣用語修正；
               斷詞則交由中研院 CKIP 系統校正。
             </p>
           </article>
@@ -76,7 +76,8 @@ export default function LandingPage() {
               <h3 className="landing-kicker">費用</h3>
             </div>
             <p>
-              託管由製作者免費提供；OpenAI 的辨識費用由使用者自行負擔（自備金鑰）ฅ^•ﻌ•^ฅ
+              伺服器由製作者免費提供；OpenAI 的辨識費用由使用者自行負擔（自備金鑰）
+              一分鐘的音檔大約是 0.19 台幣 ฅ^•ﻌ•^ฅ
             </p>
           </article>
         </section>
