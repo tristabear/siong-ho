@@ -975,6 +975,11 @@ code.inline {
   padding: 8px 0;
 }
 
+.glossary-hint-tag {
+  color: var(--faint);
+  font-size: 12px;
+}
+
 /* ---------- onboarding ---------- */
 
 .onboarding-step {

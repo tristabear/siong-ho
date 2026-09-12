@@ -36,11 +36,18 @@ export async function POST(request: Request) {
   if (!user) return Response.json({ error: "請先登入。" }, { status: 401 });
 
   const body = await request.json();
-  const source = typeof body.source === "string" ? body.source.trim() : "";
+  const rawSource = typeof body.source === "string" ? body.source.trim() : "";
   const target = typeof body.target === "string" ? body.target.trim() : "";
-  if (!source || !target) {
-    return Response.json({ error: "請輸入原字詞與正確字詞。" }, { status: 400 });
+  if (!target) {
+    return Response.json({ error: "請輸入正確字詞。" }, { status: 400 });
   }
+  // No known mis-typed form yet — store it as a self-mapping ("find X,
+  // replace with X") so it still biases the transcription prompt via
+  // build_initial_prompt()'s glossary.values(), while apply_glossary()'s
+  // find-replace pass over it is a harmless no-op. Also keeps every
+  // consumer (the DB's NOT NULL + UNIQUE(user_id, source) columns, the
+  // pipeline's Record<string,string> glossary shape) unchanged.
+  const source = rawSource || target;
 
   const { count, error: countError } = await supabase
     .from("glossary_entries")

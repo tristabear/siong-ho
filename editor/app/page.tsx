@@ -49,7 +49,8 @@ export default function LandingPage() {
           <article className="landing-card">
             <h3 className="landing-kicker">編輯預設</h3>
             <p>
-              工具建議每行最多 6 個字，避免字幕一次塞太多字，但不會限制。
+              工具建議每行最多 6 個字，避免字幕一次塞太多字，只會紅字提醒、不會強制，
+              字數上限標準也可以自行調整。
             </p>
           </article>
 

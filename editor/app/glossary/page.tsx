@@ -38,7 +38,7 @@ export default function GlossaryPage() {
 
   async function addEntry(e: FormEvent) {
     e.preventDefault();
-    if (!source.trim() || !target.trim()) return;
+    if (!target.trim()) return;
     setSaving(true);
     setError(null);
     const res = await fetch("/api/glossary", {
@@ -99,14 +99,18 @@ export default function GlossaryPage() {
 
         <form onSubmit={addEntry} className="glossary-form">
           <label className="field">
-            原字詞
-            <input value={source} onChange={(e) => setSource(e.target.value)} placeholder="例：督發局" />
-          </label>
-          <label className="field">
             正確字詞
             <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="例：都發局" />
           </label>
-          <button type="submit" className="btn btn-primary" disabled={saving}>
+          <label className="field">
+            常見錯誤打法（選填）
+            <input
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              placeholder="如果知道常打錯成什麼，可以填在這裡"
+            />
+          </label>
+          <button type="submit" className="btn btn-primary" disabled={saving || !target.trim()}>
             新增
           </button>
         </form>
@@ -115,7 +119,15 @@ export default function GlossaryPage() {
         <ul className="glossary-list">
           {entries.map((entry) => (
             <li key={entry.id} className="glossary-item">
-              <span>{entry.source} → {entry.target}</span>
+              <span>
+                {entry.source === entry.target ? (
+                  <>
+                    {entry.target} <span className="glossary-hint-tag">（僅提示，無自動替換）</span>
+                  </>
+                ) : (
+                  `${entry.source} → ${entry.target}`
+                )}
+              </span>
               <button
                 type="button"
                 className="btn btn-quiet btn-sm btn-danger"
