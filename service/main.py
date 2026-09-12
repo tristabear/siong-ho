@@ -1,5 +1,4 @@
 import asyncio
-import json
 import re
 import shutil
 import tempfile
@@ -7,10 +6,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from chunker import _get_pos_driver, _get_ws_driver
-from service.auth import require_shared_secret
+from service.auth import require_shared_secret, verify_upload_token
 from service.jobs import CapacityError, job_store
 from transcribe import get_align_model
 
@@ -26,6 +26,17 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+
+# The browser uploads video directly here now (see UploadPanel.tsx) instead
+# of through the Next.js editor, so this is a genuine cross-origin request.
+# Every route still requires its own token/secret regardless of origin, so
+# allowing the origin broadly costs nothing extra.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://siong-ho.fly.dev", "http://localhost:3000"],
+    allow_methods=["POST"],
+    allow_headers=["x-upload-token", "x-openai-key", "content-type"],
+)
 
 
 @app.get("/health")
@@ -45,33 +56,32 @@ def _safe_extension(name: str) -> str:
     return ext if ext in ALLOWED_EXTENSIONS else ".mp4"
 
 
-@app.post("/jobs", dependencies=[Depends(require_shared_secret)])
+@app.post("/jobs")
 async def start_job(
     request: Request,
     filename: str = "video",
     maxCharsPerLine: int = 6,
     linesPerElement: int = 2,
+    token_payload: dict = Depends(verify_upload_token),
 ):
     openai_key = request.headers.get("x-openai-key", "")
     if not openai_key:
         raise HTTPException(status_code=400, detail="缺少 OpenAI API 金鑰。")
 
-    user_glossary_header = request.headers.get("x-user-glossary")
-    user_glossary: dict | None = None
-    if user_glossary_header:
-        try:
-            user_glossary = json.loads(user_glossary_header)
-        except json.JSONDecodeError:
-            raise HTTPException(status_code=400, detail="詞彙格式錯誤。")
-        if not isinstance(user_glossary, dict):
-            raise HTTPException(status_code=400, detail="詞彙格式錯誤。")
-        # The container being a dict isn't enough: apply_glossary() does string
-        # work on every key and value, so {"a": 123} would sail through here,
-        # get a 202, and only then blow up with a TypeError inside the
-        # background task, where the client can never learn about it. Reject it
-        # here, synchronously, like any other malformed header.
-        if not all(isinstance(k, str) and isinstance(v, str) for k, v in user_glossary.items()):
-            raise HTTPException(status_code=400, detail="詞彙格式錯誤。")
+    # The glossary travels inside the signed token now (minted server-side
+    # by Next.js after its own Supabase lookup), not a client-set header —
+    # a browser talking to this service directly has no other way to prove
+    # a glossary is genuinely that user's own. Still validated defensively:
+    # apply_glossary() does string work on every key and value, so a
+    # malformed payload must be rejected here, synchronously, rather than
+    # blow up inside the background task where the client can't see it.
+    user_glossary = token_payload.get("glossary")
+    if user_glossary is not None and not isinstance(user_glossary, dict):
+        raise HTTPException(status_code=400, detail="詞彙格式錯誤。")
+    if user_glossary and not all(
+        isinstance(k, str) and isinstance(v, str) for k, v in user_glossary.items()
+    ):
+        raise HTTPException(status_code=400, detail="詞彙格式錯誤。")
 
     content_length = request.headers.get("content-length")
     if content_length and int(content_length) > MAX_UPLOAD_BYTES:

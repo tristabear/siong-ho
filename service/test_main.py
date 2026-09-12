@@ -1,5 +1,9 @@
+import base64
+import hashlib
+import hmac
 import json
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -9,9 +13,24 @@ import service.jobs as jobs_module
 import service.main as main_module
 from service.jobs import Job, job_store
 
+UPLOAD_SECRET = "secret"
+
+
+def _upload_token(secret: str = UPLOAD_SECRET, glossary=None, expired: bool = False) -> str:
+    """Mirrors editor/lib/server/upload-token.ts's signUploadToken()."""
+    exp = (time.time() - 60 if expired else time.time() + 60) * 1000
+    payload = {"exp": exp, "glossary": glossary}
+    body_b64 = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
+    sig = (
+        base64.urlsafe_b64encode(hmac.new(secret.encode(), body_b64.encode(), hashlib.sha256).digest())
+        .decode()
+        .rstrip("=")
+    )
+    return f"{body_b64}.{sig}"
+
 
 def _client(monkeypatch) -> TestClient:
-    monkeypatch.setenv("PIPELINE_SHARED_SECRET", "secret")
+    monkeypatch.setenv("PIPELINE_SHARED_SECRET", UPLOAD_SECRET)
     # The real model loaders are slow and need downloaded weights; the
     # startup/health-check test only needs to prove wiring, not real ML.
     monkeypatch.setattr(main_module, "get_align_model", lambda name: None)
@@ -42,6 +61,17 @@ def _spy_on_mkdtemp(monkeypatch, created: dict) -> None:
     monkeypatch.setattr(main_module.tempfile, "mkdtemp", spy_mkdtemp)
 
 
+def test_post_jobs_rejects_missing_upload_token(monkeypatch):
+    with _client(monkeypatch) as client:
+        response = client.post(
+            "/jobs",
+            params={"filename": "clip.mp4"},
+            headers={"x-openai-key": "sk-test"},
+            content=b"fake video bytes",
+        )
+    assert response.status_code == 401
+
+
 def test_post_jobs_over_capacity_returns_429_and_cleans_up_work_dir(monkeypatch):
     # Zero capacity means job_store.start() raises CapacityError on the
     # very first call, before any background pipeline task is created.
@@ -54,7 +84,7 @@ def test_post_jobs_over_capacity_returns_429_and_cleans_up_work_dir(monkeypatch)
         response = client.post(
             "/jobs",
             params={"filename": "clip.mp4"},
-            headers={"x-pipeline-secret": "secret", "x-openai-key": "sk-test"},
+            headers={"x-upload-token": _upload_token(), "x-openai-key": "sk-test"},
             content=b"fake video bytes",
         )
 
@@ -81,7 +111,7 @@ def test_post_jobs_over_size_limit_returns_413_and_cleans_up_work_dir(monkeypatc
         response = client.post(
             "/jobs",
             params={"filename": "clip.mp4"},
-            headers={"x-pipeline-secret": "secret", "x-openai-key": "sk-test"},
+            headers={"x-upload-token": _upload_token(), "x-openai-key": "sk-test"},
             content=oversized_body(),
         )
 
@@ -114,7 +144,7 @@ def test_post_jobs_client_disconnect_cleans_up_work_dir(monkeypatch):
             client.post(
                 "/jobs",
                 params={"filename": "clip.mp4"},
-                headers={"x-pipeline-secret": "secret", "x-openai-key": "sk-test"},
+                headers={"x-upload-token": _upload_token(), "x-openai-key": "sk-test"},
                 content=b"fake video bytes",
             )
 
@@ -217,7 +247,7 @@ async def test_cancel_endpoint(monkeypatch, tmp_path):
     assert response.json() == {"cancelled": True}
 
 
-def test_start_job_forwards_user_glossary_header(monkeypatch, tmp_path):
+def test_start_job_reads_glossary_from_the_upload_token(monkeypatch, tmp_path):
     captured = {}
     original_start = job_store.start
 
@@ -232,9 +262,8 @@ def test_start_job_forwards_user_glossary_header(monkeypatch, tmp_path):
             "/jobs",
             content=b"fake video bytes",
             headers={
-                "x-pipeline-secret": "secret",
+                "x-upload-token": _upload_token(glossary={"研究": "言究"}),
                 "x-openai-key": "sk-test",
-                "x-user-glossary": json.dumps({"研究": "言究"}),
             },
         )
 
@@ -242,25 +271,23 @@ def test_start_job_forwards_user_glossary_header(monkeypatch, tmp_path):
     assert captured["user_glossary"] == {"研究": "言究"}
 
 
-def test_start_job_rejects_malformed_user_glossary_header(monkeypatch):
+def test_start_job_rejects_expired_upload_token(monkeypatch):
     with _client(monkeypatch) as client:
         response = client.post(
             "/jobs",
             content=b"fake video bytes",
             headers={
-                "x-pipeline-secret": "secret",
+                "x-upload-token": _upload_token(expired=True),
                 "x-openai-key": "sk-test",
-                "x-user-glossary": "not valid json",
             },
         )
-
-    assert response.status_code == 400
+    assert response.status_code == 401
 
 
 def test_start_job_rejects_valid_json_that_is_not_an_object(monkeypatch):
-    # "[1,2,3]" is syntactically valid JSON — json.loads succeeds and
-    # returns a list, not a dict. Without an explicit type check this value
-    # would sail past main.py's parsing, get handed to
+    # [1, 2, 3] is a syntactically valid glossary value inside the token
+    # payload, but not a dict. Without an explicit type check this would
+    # sail past main.py's parsing, get handed to
     # job_store.start(user_glossary=[1, 2, 3]), and only blow up later
     # inside the background job task's {**glossary, **user_glossary} spread
     # — well after the client already got a 202. That must be rejected
@@ -270,9 +297,8 @@ def test_start_job_rejects_valid_json_that_is_not_an_object(monkeypatch):
             "/jobs",
             content=b"fake video bytes",
             headers={
-                "x-pipeline-secret": "secret",
+                "x-upload-token": _upload_token(glossary=[1, 2, 3]),
                 "x-openai-key": "sk-test",
-                "x-user-glossary": json.dumps([1, 2, 3]),
             },
         )
 
@@ -300,48 +326,9 @@ def test_start_job_rejects_non_string_glossary_values(monkeypatch, payload):
             "/jobs",
             content=b"fake video bytes",
             headers={
-                "x-pipeline-secret": "secret",
+                "x-upload-token": _upload_token(glossary=payload),
                 "x-openai-key": "sk-test",
-                "x-user-glossary": json.dumps(payload),
             },
         )
 
     assert response.status_code == 400
-
-
-def test_start_job_accepts_the_ascii_escaped_header_the_editor_actually_sends(
-    monkeypatch, tmp_path
-):
-    # Regression guard for the cross-language boundary that no test covered:
-    # the editor cannot send raw UTF-8 here, because `fetch` rejects header
-    # values above U+00FF outright. asciiSafeJSON() in editor/lib/ascii-json.ts
-    # escapes them, and the literal below is that function's real output for
-    # {"督發局": "都發局"}. Every other test in this file builds its header with
-    # json.dumps, which happens to produce the same ASCII-escaped shape — so
-    # this asserts on the producer's actual bytes rather than a stand-in.
-    captured = {}
-    original_start = job_store.start
-
-    def spy_start(*args, **kwargs):
-        captured["user_glossary"] = kwargs.get("user_glossary")
-        return original_start(*args, **kwargs)
-
-    monkeypatch.setattr(job_store, "start", spy_start)
-
-    from_javascript = '{"\\u7763\\u767c\\u5c40":"\\u90fd\\u767c\\u5c40"}'
-    assert from_javascript.isascii()  # or `fetch` could not have sent it
-
-    with _client(monkeypatch) as client:
-        response = client.post(
-            "/jobs",
-            content=b"fake video bytes",
-            headers={
-                "x-pipeline-secret": "secret",
-                "x-openai-key": "sk-test",
-                "x-user-glossary": from_javascript,
-            },
-        )
-
-    assert response.status_code == 202
-    # Decoded back to real Chinese characters, not left as escape sequences.
-    assert captured["user_glossary"] == {"督發局": "都發局"}

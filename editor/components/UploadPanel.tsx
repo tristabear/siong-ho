@@ -121,7 +121,7 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
   );
 
   const upload = useCallback(
-    (file: File, attempt = 0) => {
+    async (file: File, attempt = 0) => {
       cancelled.current = false;
       setPhase("uploading");
       setStage("upload");
@@ -134,6 +134,28 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
         setElapsed(0);
       }
 
+      // The video is sent straight from the browser to the pipeline
+      // service, not relayed through this Next.js server — relaying large
+      // uploads through it was the actual cause of repeated production
+      // failures (Fly.io's inter-app "backhaul" relay dropping the stream).
+      // This one small same-origin call gets a short-lived signed token
+      // (after Next.js's own rate-limit + personal-glossary lookup), since
+      // the browser can never hold the long-lived pipeline secret.
+      let auth: { token: string; pipelineUrl: string };
+      try {
+        const authRes = await fetch("/api/pipeline/authorize", { method: "POST" });
+        const authBody = await authRes.json().catch(() => ({}));
+        if (!authRes.ok) {
+          fail(authBody.error ?? `授權失敗（${authRes.status}）。`);
+          return;
+        }
+        auth = authBody;
+      } catch {
+        fail("無法連線到伺服器，請檢查網路連線後再試一次。");
+        return;
+      }
+      if (cancelled.current) return;
+
       const params = new URLSearchParams({
         filename: file.name,
         maxCharsPerLine: String(maxCharsPerLine),
@@ -144,8 +166,9 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
       // when the file is hundreds of megabytes.
       const request = new XMLHttpRequest();
       xhr.current = request;
-      request.open("POST", `/api/pipeline?${params}`);
+      request.open("POST", `${auth.pipelineUrl}/jobs?${params}`);
       request.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+      request.setRequestHeader("x-upload-token", auth.token);
       const apiKey = getStoredApiKey();
       if (apiKey) request.setRequestHeader("x-openai-key", apiKey);
 
@@ -153,10 +176,10 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
         if (e.lengthComputable) setUploadPercent(Math.round((e.loaded / e.total) * 100));
       };
 
-      // A dropped connection to the processing service (surfaced as a 502
-      // from the Next.js proxy, or an XHR-level network error) is worth
-      // retrying with a fresh upload; anything else (bad key, rate limit,
-      // file too large) is a real failure retrying can't fix.
+      // A dropped connection to the pipeline (an XHR-level network error,
+      // or a 5xx from the service itself) is worth retrying with a fresh
+      // upload; anything else (bad key, expired token, rate limit, file
+      // too large) is a real failure retrying can't fix.
       function retryOrFail(message: string, extra?: string | null) {
         if (attempt < MAX_UPLOAD_RETRIES && !cancelled.current) {
           setRetryNotice(`連線中斷，正在重新上傳…（第 ${attempt + 1} 次重試）`);
@@ -170,18 +193,18 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
 
       request.onload = () => {
         xhr.current = null;
-        let body: { jobId?: string; error?: string; detail?: string } = {};
+        let body: { jobId?: string; detail?: string } = {};
         try {
           body = JSON.parse(request.responseText);
         } catch {
           /* fall through to the status check below */
         }
         if (request.status !== 202 || !body.jobId) {
-          if (request.status === 502) {
-            retryOrFail(body.error ?? "上傳失敗（502）。", body.detail);
+          if (request.status >= 500) {
+            retryOrFail(body.detail ?? `上傳失敗（${request.status}）。`);
             return;
           }
-          fail(body.error ?? `上傳失敗（${request.status}）。`, body.detail);
+          fail(body.detail ?? `上傳失敗（${request.status}）。`);
           return;
         }
         jobId.current = body.jobId;
@@ -252,7 +275,7 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
               e.preventDefault();
               setDragOver(false);
               const file = e.dataTransfer.files?.[0];
-              if (file) upload(file);
+              if (file) void upload(file);
             }}
           >
             <input
@@ -262,7 +285,7 @@ export default function UploadPanel({ maxCharsPerLine, linesPerElement, onElemen
               className="visually-hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) upload(file);
+                if (file) void upload(file);
                 e.target.value = "";
               }}
             />
