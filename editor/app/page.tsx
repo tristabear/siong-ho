@@ -76,8 +76,7 @@ export default function LandingPage() {
               <h3 className="landing-kicker">費用</h3>
             </div>
             <p>
-              託管由製作者免費提供；OpenAI 的辨識費用由使用者自行負擔（自備金鑰），
-              以實際計費為準：一小時的影片，辨識費用不到一杯咖啡的錢 ฅ^•ﻌ•^ฅ
+              託管由製作者免費提供；OpenAI 的辨識費用由使用者自行負擔（自備金鑰）ฅ^•ﻌ•^ฅ
             </p>
           </article>
         </section>
