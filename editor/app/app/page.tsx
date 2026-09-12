@@ -65,7 +65,7 @@ export default function Page() {
   const [playingBlock, setPlayingBlock] = useState<string | null>(null);
 
   // Auth + project persistence
-  const { user, signInWithGoogle, sendMagicLink, signOut } = useSupabaseAuth();
+  const { user, signInWithGoogle, signOut } = useSupabaseAuth();
   const [projectId, setProjectId] = useState<string | null>(null);
 
   // Shown once per anonymous browser, then remembered.
@@ -346,7 +346,6 @@ export default function Page() {
       <LoginPromptStep
         onSkip={dismissLoginPrompt}
         signInWithGoogle={signInWithGoogle}
-        sendMagicLink={sendMagicLink}
       />
     );
   }
@@ -373,7 +372,7 @@ export default function Page() {
               </a>
             )}
             <ApiKeyButton />
-            <AuthPanel user={user} signInWithGoogle={signInWithGoogle} sendMagicLink={sendMagicLink} signOut={signOut} />
+            <AuthPanel user={user} signInWithGoogle={signInWithGoogle} signOut={signOut} />
           </div>
         </div>
       </div>

@@ -8,8 +8,6 @@ export type SupabaseAuth = {
   /** undefined while the initial session check is in flight, null once confirmed logged out. */
   user: User | null | undefined;
   signInWithGoogle(next?: string): Promise<void>;
-  /** Returns an error message on failure, null on success. */
-  sendMagicLink(email: string, next?: string): Promise<string | null>;
   signOut(): Promise<void>;
 };
 
@@ -34,17 +32,9 @@ export function useSupabaseAuth(): SupabaseAuth {
     });
   }
 
-  async function sendMagicLink(email: string, next: string = "/"): Promise<string | null> {
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
-    });
-    return error ? error.message : null;
-  }
-
   async function signOut() {
     await supabase.auth.signOut();
   }
 
-  return { user, signInWithGoogle, sendMagicLink, signOut };
+  return { user, signInWithGoogle, signOut };
 }
