@@ -2,14 +2,14 @@
 "use client";
 
 import BrandHeader from "@/components/BrandHeader";
+import PasswordAuthForm from "@/components/PasswordAuthForm";
 import type { SupabaseAuth } from "@/lib/supabase/useSupabaseAuth";
 
 type Props = {
   onSkip(): void;
-  signInWithGoogle: SupabaseAuth["signInWithGoogle"];
-};
+} & Pick<SupabaseAuth, "signInWithPassword" | "signUpWithPassword">;
 
-export default function LoginPromptStep({ onSkip, signInWithGoogle }: Props) {
+export default function LoginPromptStep({ onSkip, signInWithPassword, signUpWithPassword }: Props) {
   return (
     <>
       <div className="topbar">
@@ -30,9 +30,7 @@ export default function LoginPromptStep({ onSkip, signInWithGoogle }: Props) {
                 <li>跨裝置查看已儲存的專案</li>
                 <li>建立專屬於你的詞彙修正清單</li>
               </ul>
-              <button type="button" className="btn btn-google" onClick={() => signInWithGoogle("/app")}>
-                使用 Google 帳號登入
-              </button>
+              <PasswordAuthForm signInWithPassword={signInWithPassword} signUpWithPassword={signUpWithPassword} />
             </div>
 
             <div className="onboarding-or"><span>或</span></div>

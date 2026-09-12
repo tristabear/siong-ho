@@ -33,11 +33,16 @@ of these needs to change, that's a deliberate conversation, not a default.
    Don't stack unverified milestones on top of each other.
 
 7. **Auth via Supabase; projects and glossary are persisted per user.**
-   Users log in with Google only (email magic link was dropped —
-   September 2026 — to avoid Supabase's low default email-sending rate
-   limit and the shared sender address landing in spam; not worth
-   custom SMTP for a small group of invited users when Google covers
-   the same need). Each user's projects (elements JSON + transcript
+   Users log in with email + password, with email confirmation disabled
+   in Supabase (September 2026). Two earlier options were tried and
+   dropped: email magic link (Supabase's low default email-sending rate
+   limit and spam-prone shared sender address weren't worth setting up
+   custom SMTP for a handful of invited users), and Google OAuth (its
+   "unverified app" warning screen — unavoidable without owning a
+   verified custom domain, which contradicts the free-hosting pitch —
+   was judged too alarming for friends being invited to a small
+   personal tool). Password auth needs neither a third party nor an
+   email round trip. Each user's projects (elements JSON + transcript
    JSON) and their glossary are stored in Supabase. The editor still
    works without login (localStorage session), but saved projects
    require an account.

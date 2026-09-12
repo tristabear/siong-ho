@@ -3,10 +3,11 @@
 import { useState } from "react";
 import type { SupabaseAuth } from "@/lib/supabase/useSupabaseAuth";
 import ModalPortal from "@/components/ModalPortal";
+import PasswordAuthForm from "@/components/PasswordAuthForm";
 
-type Props = Pick<SupabaseAuth, "user" | "signInWithGoogle" | "signOut">;
+type Props = Pick<SupabaseAuth, "user" | "signInWithPassword" | "signUpWithPassword" | "signOut">;
 
-export default function AuthPanel({ user, signInWithGoogle, signOut }: Props) {
+export default function AuthPanel({ user, signInWithPassword, signUpWithPassword, signOut }: Props) {
   const [showLogin, setShowLogin] = useState(false);
 
   if (user) {
@@ -35,9 +36,7 @@ export default function AuthPanel({ user, signInWithGoogle, signOut }: Props) {
           <h2 className="auth-title">登入</h2>
           <p className="auth-lead">登入後可跨裝置儲存專案與詞彙表。</p>
 
-          <button type="button" className="btn btn-google" onClick={() => signInWithGoogle("/app")}>
-            使用 Google 帳號登入
-          </button>
+          <PasswordAuthForm signInWithPassword={signInWithPassword} signUpWithPassword={signUpWithPassword} />
 
           <div className="auth-actions">
             <button type="button" className="btn btn-quiet" onClick={() => setShowLogin(false)}>

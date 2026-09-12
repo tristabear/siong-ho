@@ -828,13 +828,10 @@ code.inline {
   flex-wrap: wrap;
 }
 
-.btn-google {
-  background: var(--surface-sunken);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-control);
-  padding: 8px 14px;
-  font-size: 14px;
-  width: 100%;
+.auth-error {
+  font-size: 12px;
+  color: var(--danger-text);
+  margin: 0;
 }
 
 .btn-danger {
