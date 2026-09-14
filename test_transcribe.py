@@ -291,6 +291,54 @@ def test_fix_alignment_anomalies_clamps_an_inverted_word():
     assert fixed[0]["end"] >= fixed[0]["start"]
 
 
+def test_map_words_to_positions_skips_whitespace():
+    ext_text = "AI 你好"
+    chunk_words = [
+        {"word": "A", "start": 0.0, "end": 0.1},
+        {"word": "I", "start": 0.1, "end": 0.2},
+        # whisperx drops the space between "AI" and "你好" entirely,
+        # rather than emitting an empty word for it.
+        {"word": "你", "start": 0.2, "end": 0.3},
+        {"word": "好", "start": 0.3, "end": 0.4},
+    ]
+
+    paired = transcribe._map_words_to_positions(ext_text, chunk_words)
+
+    assert [position for position, _ in paired] == [0, 1, 3, 4]  # 2 is the space
+    assert len(paired) == len(chunk_words)
+
+
+def test_align_words_handles_a_dropped_whitespace_character(monkeypatch):
+    # Reproduces the actual bug found by testing against a real
+    # transcript: a space around a Latin/number run ("AI", "1999") gets
+    # silently dropped by whisperx, which used to shift every later
+    # position in the chunk and scramble that chunk's core slice - not a
+    # chunk-boundary problem at all, since it can happen anywhere inside
+    # a chunk's own text, which is why chunk-size tuning alone couldn't
+    # have fixed it.
+    text = "今天要導入 AI 系統。" * 5
+    duration = 10.0  # short enough to stay a single, unpadded chunk
+
+    monkeypatch.setattr(transcribe, "get_align_model", lambda name: (MagicMock(), MagicMock()))
+    monkeypatch.setattr(transcribe.whisperx, "load_audio", lambda path: MagicMock())
+
+    def fake_align(segments, align_model, align_metadata, audio, device):
+        (segment,) = segments
+        words, t = [], segment["start"]
+        for ch in segment["text"]:
+            if ch.isspace():
+                continue  # whisperx's actual behavior: dropped, not emitted
+            words.append({"word": ch, "start": t, "end": t + 0.1})
+            t += 0.1
+        return {"word_segments": words}
+
+    monkeypatch.setattr(transcribe.whisperx, "align", fake_align)
+
+    words = transcribe.align_words("audio.mp3", text, duration, None)
+
+    assert "".join(w["word"] for w in words) == text.replace(" ", "")
+
+
 def test_align_words_reconstructs_the_exact_text_with_no_gap_or_duplicate(monkeypatch):
     # This is the bug the time-based version of this filter actually had:
     # a word placed by the model just outside the *guessed* core window

@@ -317,6 +317,25 @@ def _fix_alignment_anomalies(words: list[dict]) -> list[dict]:
     return words
 
 
+def _map_words_to_positions(ext_text: str, chunk_words: list[dict]) -> list[tuple[int, dict]]:
+    """Pair each of whisperx's returned per-character words with its
+    position in `ext_text`. whisperx builds one "word" per character for
+    Chinese, except it silently drops any character that's pure
+    whitespace (str.strip() on a whitespace-only word leaves nothing to
+    keep) rather than emitting an empty entry for it - real transcripts
+    mix in plenty of these around Latin/numeric runs ("AI", "1999", ...).
+    Assuming a naive 1:1 position match against `chunk_words` was the
+    actual bug behind corrupted timing showing up well inside a chunk,
+    nowhere near a boundary: each dropped space silently shifted every
+    later character's assumed position by one, so this chunk's own core
+    slice ended up one-or-more characters offset from where it should
+    have been - not a boundary problem at all. Skipping whitespace
+    positions here keeps the two lists in step regardless of how many
+    times that happens."""
+    positions = [i for i, ch in enumerate(ext_text) if not ch.isspace()]
+    return list(zip(positions, chunk_words))
+
+
 def align_words(
     audio_path: str, text: str, duration: float, align_model_name: Optional[str]
 ) -> list[dict]:
@@ -331,18 +350,19 @@ def align_words(
         result = whisperx.align(segment, align_model, align_metadata, audio, ALIGN_DEVICE)
         chunk_words = result["word_segments"]
 
-        offset, core_len = chunk["core_offset"], chunk["core_len"]
-        if len(chunk_words) != len(chunk["ext_text"]):
-            # whisperx drops a character (e.g. a literal space) rather
-            # than emitting an empty word for it, which would shift every
-            # position after it - rare for space-free Chinese text, but
-            # clamp instead of silently mis-slicing if it happens.
+        paired = _map_words_to_positions(chunk["ext_text"], chunk_words)
+        if len(paired) != len(chunk_words):
+            # Something other than plain whitespace got dropped (e.g. a
+            # whole sub-segment failing to align) - can't reconcile that,
+            # just flag it rather than silently mis-slicing.
             print(f"[align] chunk returned {len(chunk_words)} words for "
-                  f"{len(chunk['ext_text'])} characters - offsets may be off")
-            offset = min(offset, len(chunk_words))
-            core_len = min(core_len, len(chunk_words) - offset)
+                  f"{len(chunk['ext_text'])} characters after accounting for "
+                  f"whitespace - some may be misplaced")
 
-        for w in chunk_words[offset:offset + core_len]:
+        core_lo, core_hi = chunk["core_offset"], chunk["core_offset"] + chunk["core_len"]
+        for position, w in paired:
+            if not (core_lo <= position < core_hi):
+                continue
             if "start" not in w or "end" not in w:
                 continue
             words.append({"word": w["word"], "start": w["start"], "end": w["end"]})
