@@ -2,6 +2,7 @@
 Job/Stage contract editor/lib/server/jobs.ts exposed when the pipeline ran
 as a local subprocess, so the frontend's polling logic needs no changes."""
 import asyncio
+import resource
 import shutil
 import time
 import traceback
@@ -37,6 +38,16 @@ MAX_CONCURRENT_JOBS = 3
 # honest trade-off given the shared model state, and the Fly box only has 2
 # shared vCPUs anyway.
 _ML_STAGE_LOCK = asyncio.Semaphore(1)
+
+
+def _log_rss(job_id: str, checkpoint: str) -> None:
+    """Print this process's peak RSS so far (ru_maxrss is a running high-water
+    mark, in KB on Linux). The pipeline VM has OOM-killed mid-job more than
+    once (see release_align_model()'s docstring) without it being clear which
+    stage actually tipped it over; this makes that visible in `fly logs` at
+    the next crash instead of having to guess from stage timing."""
+    rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
+    print(f"[job {job_id}] peak RSS after {checkpoint}: {rss_mb:.0f} MB")
 
 
 class CapacityError(Exception):
@@ -170,10 +181,13 @@ class JobStore:
                 # replacement for what every anonymous job already gets.
                 glossary = {**glossary, **user_glossary}
 
+            _log_rss(job.id, "start")
+
             job.stage, job.message = "audio", "Extracting audio"
             await asyncio.to_thread(extract_audio, str(video_path), str(audio_path))
             duration = await asyncio.to_thread(get_duration_seconds, str(audio_path))
             job.meta["duration"] = duration
+            _log_rss(job.id, f"audio ({duration:.0f}s)")
 
             job.stage, job.message = "transcribe", "Transcribing speech"
             text = await asyncio.to_thread(
@@ -183,14 +197,17 @@ class JobStore:
                 build_initial_prompt(glossary),
                 openai_api_key,
             )
+            _log_rss(job.id, "transcribe")
 
             job.stage, job.message = "align", "Aligning word timestamps"
             async with _ML_STAGE_LOCK:
                 words = await asyncio.to_thread(align_words, str(audio_path), text, duration, None)
+                _log_rss(job.id, "align")
                 # Freed here, not left cached, so it's never resident at the
                 # same time as the chunk stage's CKIP models below - see
                 # release_align_model()'s docstring.
                 await asyncio.to_thread(release_align_model)
+                _log_rss(job.id, "align (model released)")
 
             job.stage, job.message = "glossary", "Applying glossary corrections"
             transcript = apply_glossary({"language": LANGUAGE, "text": text, "words": words}, glossary)
@@ -200,7 +217,9 @@ class JobStore:
                 elements = await asyncio.to_thread(
                     chunk_transcript, transcript, max_chars_per_line, lines_per_element, DEFAULT_BREAK_STRATEGY
                 )
+                _log_rss(job.id, "chunk")
                 await asyncio.to_thread(release_drivers)
+                _log_rss(job.id, "chunk (models released)")
 
             job.elements = elements
             job.audio_path = audio_path

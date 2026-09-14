@@ -1,4 +1,3 @@
-import asyncio
 import re
 import shutil
 import tempfile
@@ -9,19 +8,21 @@ from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from chunker import _get_pos_driver, _get_ws_driver
 from service.auth import require_shared_secret, verify_upload_token
 from service.jobs import CapacityError, job_store
-from transcribe import get_align_model
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load both heavy models once before accepting traffic, rather than
-    # making whichever request happens to arrive first pay for it.
-    await asyncio.to_thread(get_align_model, None)
-    await asyncio.to_thread(_get_ws_driver)
-    await asyncio.to_thread(_get_pos_driver)
+    # Used to eagerly load the align + CKIP models here before accepting
+    # traffic, so whichever request arrived first wouldn't pay for it. But
+    # service/jobs.py now frees each model right after its stage runs
+    # (see release_align_model()'s docstring) specifically so the align
+    # model and the CKIP models are never resident together - loading all
+    # three together here, on every restart, undid that and left a freshly
+    # restarted machine (i.e. right after a previous OOM) still starting
+    # from the same over-budget baseline. Lazy loading costs the first
+    # request after a cold boot some extra latency instead.
     yield
 
 

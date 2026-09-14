@@ -31,11 +31,6 @@ def _upload_token(secret: str = UPLOAD_SECRET, glossary=None, expired: bool = Fa
 
 def _client(monkeypatch) -> TestClient:
     monkeypatch.setenv("PIPELINE_SHARED_SECRET", UPLOAD_SECRET)
-    # The real model loaders are slow and need downloaded weights; the
-    # startup/health-check test only needs to prove wiring, not real ML.
-    monkeypatch.setattr(main_module, "get_align_model", lambda name: None)
-    monkeypatch.setattr(main_module, "_get_ws_driver", lambda: None)
-    monkeypatch.setattr(main_module, "_get_pos_driver", lambda: None)
     return TestClient(main_module.app)
 
 
@@ -228,9 +223,6 @@ async def test_cancel_endpoint(monkeypatch, tmp_path):
     import httpx
 
     monkeypatch.setenv("PIPELINE_SHARED_SECRET", "secret")
-    monkeypatch.setattr(main_module, "get_align_model", lambda name: None)
-    monkeypatch.setattr(main_module, "_get_ws_driver", lambda: None)
-    monkeypatch.setattr(main_module, "_get_pos_driver", lambda: None)
 
     async def never_finishes():
         await asyncio.sleep(10)
