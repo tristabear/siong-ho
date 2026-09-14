@@ -3,7 +3,74 @@ from unittest.mock import MagicMock
 import transcribe
 
 
+class _FakeAlignModel:
+    def to(self, device):
+        return self
+
+
+class _FakeProcessor:
+    class tokenizer:
+        @staticmethod
+        def get_vocab():
+            return {}
+
+
+def _patch_hf_align_loading(monkeypatch, calls: list) -> None:
+    """Stand in for the real Hugging Face loaders _load_align_model() calls
+    for any model not in torchaudio's pipeline list (i.e. our default) -
+    downloading and running the real ~1.2GB checkpoint has no place in a
+    unit test."""
+
+    def fake_from_pretrained(model_name, **kwargs):
+        calls.append((model_name, kwargs.get("attn_implementation")))
+        return _FakeAlignModel()
+
+    monkeypatch.setattr(transcribe.Wav2Vec2ForCTC, "from_pretrained", fake_from_pretrained)
+    monkeypatch.setattr(transcribe.Wav2Vec2Processor, "from_pretrained", lambda model_name: _FakeProcessor())
+
+
 def test_get_align_model_caches_by_model_name(monkeypatch):
+    calls = []
+    _patch_hf_align_loading(monkeypatch, calls)
+    transcribe._align_model_cache.clear()
+
+    first = transcribe.get_align_model(None)
+    second = transcribe.get_align_model(None)
+
+    assert first is second
+    # loaded once, not twice, and with SDPA attention requested
+    assert calls == [(transcribe.DEFAULT_ALIGN_MODEL, "sdpa")]
+
+
+def test_get_align_model_caches_separately_per_override(monkeypatch):
+    calls = []
+    _patch_hf_align_loading(monkeypatch, calls)
+    transcribe._align_model_cache.clear()
+
+    default = transcribe.get_align_model(None)
+    override = transcribe.get_align_model("some/other-checkpoint")
+
+    assert default is not override
+
+
+def test_get_align_model_requests_sdpa_attention(monkeypatch):
+    # SDPA measured ~2.7x less peak memory than the default ("eager")
+    # attention for a several-minute clip's forced alignment - the whole
+    # point of loading the Hugging Face model ourselves instead of via
+    # whisperx.load_align_model(), which has no way to request it.
+    calls = []
+    _patch_hf_align_loading(monkeypatch, calls)
+    transcribe._align_model_cache.clear()
+
+    transcribe.get_align_model(None)
+
+    assert calls[0][1] == "sdpa"
+
+
+def test_get_align_model_defers_to_whisperx_for_torchaudio_pipelines(monkeypatch):
+    # A torchaudio-pipeline model name (e.g. for --align_model on a
+    # non-Chinese override) has no Hugging Face `attn_implementation` knob
+    # to begin with - stays on whisperx's own loader.
     calls = []
 
     def fake_load_align_model(language_code, device, model_name):
@@ -13,24 +80,10 @@ def test_get_align_model_caches_by_model_name(monkeypatch):
     monkeypatch.setattr(transcribe.whisperx, "load_align_model", fake_load_align_model)
     transcribe._align_model_cache.clear()
 
-    first = transcribe.get_align_model(None)
-    second = transcribe.get_align_model(None)
+    torchaudio_model = transcribe.torchaudio.pipelines.__all__[0]
+    transcribe.get_align_model(torchaudio_model)
 
-    assert first is second
-    assert calls == [None]  # loaded once, not twice
-
-
-def test_get_align_model_caches_separately_per_override(monkeypatch):
-    def fake_load_align_model(language_code, device, model_name):
-        return (MagicMock(), MagicMock())
-
-    monkeypatch.setattr(transcribe.whisperx, "load_align_model", fake_load_align_model)
-    transcribe._align_model_cache.clear()
-
-    default = transcribe.get_align_model(None)
-    override = transcribe.get_align_model("some/other-checkpoint")
-
-    assert default is not override
+    assert calls == [torchaudio_model]
 
 
 def test_transcribe_text_passes_explicit_api_key(monkeypatch):
