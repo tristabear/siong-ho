@@ -187,8 +187,16 @@ def transcribe_text(
 # segment pushed the pipeline VM's RSS from ~400MB to over 4GB and got it
 # OOM-killed (see service/jobs.py's peak-RSS logging, which is what caught
 # this). Splitting into segments this long or shorter keeps each forward
-# pass's memory roughly constant regardless of video length.
-MAX_ALIGN_SEGMENT_SECONDS = 30
+# pass's memory roughly constant regardless of video length. A local
+# benchmark with SDPA attention (see get_align_model()) measured ~3.6GB
+# for a worst-case 45s-plus-overlap segment (below) on the pipeline VM's
+# 2 vCPUs - comfortably under its 4GB ceiling.
+MAX_ALIGN_SEGMENT_SECONDS = 45
+
+# Extra audio (and a matching guess at extra transcript text) tacked onto
+# each side of a chunk before aligning it, then discarded once alignment
+# is done - see _build_align_chunks()'s docstring for why.
+ALIGN_SEGMENT_OVERLAP_SECONDS = 5
 
 _SENTENCE_END_CHARS = set("。！？!?…\n")
 
@@ -206,18 +214,16 @@ def _pick_cut_index(text: str, target: int, search_window: int = 40) -> int:
     return target
 
 
-def _split_into_align_segments(text: str, duration: float) -> list[dict]:
-    """Split `text` into chunks of at most MAX_ALIGN_SEGMENT_SECONDS each,
-    proportionally by character position (Chinese is aligned character by
-    character - see the module docstring), nudged to nearby sentence
-    breaks. This is only a guess at where each chunk's audio boundary
-    falls, used to bound each align() forward pass's memory; the CTC
-    alignment inside each chunk still finds the correct time for every
-    character in it, so a boundary landing mid-utterance costs a little
-    accuracy right around that cut, not correctness elsewhere. Short
-    clips get back exactly the previous single-segment behavior."""
+def _text_cut_points(text: str, duration: float) -> list[int]:
+    """Character indices bounding each ≤MAX_ALIGN_SEGMENT_SECONDS chunk of
+    `text`, proportionally by character position (Chinese is aligned
+    character by character - see the module docstring), nudged to nearby
+    sentence breaks. This is only a guess at where each chunk's audio
+    boundary falls - see _build_align_chunks() for how the overlap below
+    keeps a bad guess from corrupting more than the small margin around
+    it."""
     if duration <= MAX_ALIGN_SEGMENT_SECONDS or not text:
-        return [{"start": 0.0, "end": duration, "text": text}]
+        return [0, len(text)]
 
     chunk_count = math.ceil(duration / MAX_ALIGN_SEGMENT_SECONDS)
     cuts = [0]
@@ -226,21 +232,89 @@ def _split_into_align_segments(text: str, duration: float) -> list[dict]:
         cut = _pick_cut_index(text, target)
         cuts.append(min(max(cut, cuts[-1] + 1), len(text)))
     cuts.append(len(text))
+    return cuts
 
-    segments = []
-    for c1, c2 in zip(cuts, cuts[1:]):
+
+def _build_align_chunks(text: str, duration: float) -> list[dict]:
+    """Turn the cut points from _text_cut_points() into chunks to align
+    independently, each carrying both its "core" time range (the actual,
+    non-overlapping slice this chunk is responsible for in the final
+    output) and an "extended" range padded by ALIGN_SEGMENT_OVERLAP_SECONDS
+    on each interior-facing side.
+
+    The padding matters because a chunk boundary is only ever a guess at
+    where the text and audio actually correspond, and forced alignment
+    force-fits whatever text it's given into the *entire* audio window it's
+    given - so a boundary that's off by a couple of seconds doesn't just
+    blur near the cut, it can skew every timestamp in whichever chunk
+    guessed wrong (this is what corrupted timing across "many parts" of a
+    video, not just near cuts, before this). Giving each chunk a few extra
+    seconds of audio and text on either side means a word near the true
+    boundary has a real chance of landing correctly in whichever chunk
+    actually has the right acoustic context for it - align_words() then
+    keeps only each chunk's own core-range words and discards the padding,
+    so the two neighbors' padding never double-counts or leaves a gap.
+    """
+    cuts = _text_cut_points(text, duration)
+    chars_per_second = len(text) / duration if duration else 0
+    pad_chars = round(ALIGN_SEGMENT_OVERLAP_SECONDS * chars_per_second)
+
+    chunks = []
+    for i, (c1, c2) in enumerate(zip(cuts, cuts[1:])):
         if c1 >= c2:
             continue
-        segments.append({
-            "start": duration * c1 / len(text),
-            "end": duration * c2 / len(text),
-            "text": text[c1:c2],
+        is_first, is_last = c1 == 0, c2 == len(text)
+        core_start = 0.0 if is_first else duration * c1 / len(text)
+        core_end = duration if is_last else duration * c2 / len(text)
+
+        ext_c1 = c1 if is_first else max(0, c1 - pad_chars)
+        ext_c2 = c2 if is_last else min(len(text), c2 + pad_chars)
+        ext_start = core_start if is_first else max(0.0, core_start - ALIGN_SEGMENT_OVERLAP_SECONDS)
+        ext_end = core_end if is_last else min(duration, core_end + ALIGN_SEGMENT_OVERLAP_SECONDS)
+
+        chunks.append({
+            "core_start": core_start,
+            "core_end": core_end,
+            "ext_start": ext_start,
+            "ext_end": ext_end,
+            "ext_text": text[ext_c1:ext_c2],
+            # Where this chunk's own core text sits within ext_text, in
+            # characters - align_words() uses this, not core_start/core_end,
+            # to pick out this chunk's words. A time-based filter sounds
+            # right but isn't: the whole reason for the padding is that the
+            # model may place a word a little earlier or later than our
+            # guessed core_start/core_end, and filtering on that same guess
+            # right back out would throw away exactly the words the
+            # padding was added to rescue.
+            "core_offset": c1 - ext_c1,
+            "core_len": c2 - c1,
         })
-    if segments:
-        # The last boundary is exactly `duration`, not a rounded
-        # proportional value - otherwise trailing audio gets clipped.
-        segments[-1]["end"] = duration
-    return segments
+    return chunks
+
+
+def _fix_alignment_anomalies(words: list[dict]) -> list[dict]:
+    """Forced alignment is supposed to be strictly monotonic. Chunking
+    (even padded and core-filtered per chunk - see _build_align_chunks())
+    is the one place two neighboring chunks could still disagree about who
+    owns a moment in time, if the overlap wasn't enough. Clamp any
+    resulting overlap or inversion in place so one bad word can't
+    propagate into chunker.py's caption grouping, which assumes
+    monotonically increasing timestamps - and log how often this actually
+    happens, so a recurring count is a sign the overlap needs widening."""
+    anomalies = 0
+    prev_end = 0.0
+    for w in words:
+        if w["end"] < w["start"]:
+            w["end"] = w["start"]
+            anomalies += 1
+        if w["start"] < prev_end:
+            w["start"] = prev_end
+            w["end"] = max(w["end"], w["start"])
+            anomalies += 1
+        prev_end = w["end"]
+    if anomalies:
+        print(f"[align] clamped {anomalies} out-of-order word timestamp(s) at chunk boundaries")
+    return words
 
 
 def align_words(
@@ -250,12 +324,30 @@ def align_words(
     only - its own ASR/transcription step is never invoked."""
     align_model, align_metadata = get_align_model(align_model_name)
     audio = whisperx.load_audio(audio_path)
-    segments = _split_into_align_segments(text, duration)
-    result = whisperx.align(segments, align_model, align_metadata, audio, ALIGN_DEVICE)
-    return [
-        {"word": w["word"], "start": w["start"], "end": w["end"]}
-        for w in result["word_segments"]
-    ]
+
+    words: list[dict] = []
+    for chunk in _build_align_chunks(text, duration):
+        segment = [{"start": chunk["ext_start"], "end": chunk["ext_end"], "text": chunk["ext_text"]}]
+        result = whisperx.align(segment, align_model, align_metadata, audio, ALIGN_DEVICE)
+        chunk_words = result["word_segments"]
+
+        offset, core_len = chunk["core_offset"], chunk["core_len"]
+        if len(chunk_words) != len(chunk["ext_text"]):
+            # whisperx drops a character (e.g. a literal space) rather
+            # than emitting an empty word for it, which would shift every
+            # position after it - rare for space-free Chinese text, but
+            # clamp instead of silently mis-slicing if it happens.
+            print(f"[align] chunk returned {len(chunk_words)} words for "
+                  f"{len(chunk['ext_text'])} characters - offsets may be off")
+            offset = min(offset, len(chunk_words))
+            core_len = min(core_len, len(chunk_words) - offset)
+
+        for w in chunk_words[offset:offset + core_len]:
+            if "start" not in w or "end" not in w:
+                continue
+            words.append({"word": w["word"], "start": w["start"], "end": w["end"]})
+
+    return _fix_alignment_anomalies(words)
 
 
 def transcribe_video(

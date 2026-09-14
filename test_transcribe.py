@@ -168,47 +168,156 @@ def test_build_initial_prompt_includes_every_term_when_under_the_cap():
     assert "研究" in prompt
 
 
-def test_split_into_align_segments_keeps_short_clips_as_one_segment():
+_LONG_TEXT = "。".join(f"這是第{i}句話" for i in range(30)) + "。"
+_LONG_DURATION = 200.0
+
+
+def test_text_cut_points_keeps_short_clips_as_one_range():
     # Regression guard: this is the previous, unconditional behavior for
     # any clip at or under the chunk size - must stay untouched.
-    segments = transcribe._split_into_align_segments("哈囉世界", 10.0)
-
-    assert segments == [{"start": 0.0, "end": 10.0, "text": "哈囉世界"}]
+    assert transcribe._text_cut_points("哈囉世界", 10.0) == [0, len("哈囉世界")]
 
 
-def test_split_into_align_segments_bounds_long_clips():
-    text = "。".join(f"這是第{i}句話" for i in range(30)) + "。"
-    duration = 200.0
+def test_text_cut_points_covers_the_full_text_in_order():
+    cuts = transcribe._text_cut_points(_LONG_TEXT, _LONG_DURATION)
 
-    segments = transcribe._split_into_align_segments(text, duration)
+    assert cuts[0] == 0
+    assert cuts[-1] == len(_LONG_TEXT)
+    assert cuts == sorted(set(cuts))  # strictly increasing, no dupes
 
-    assert len(segments) > 1
+
+def test_text_cut_points_bounds_long_clips():
+    cuts = transcribe._text_cut_points(_LONG_TEXT, _LONG_DURATION)
+
+    assert len(cuts) > 2
     # Sentence-boundary snapping can push a cut a bit past the target -
     # bounded, not exact, is the point (see _pick_cut_index's docstring).
-    for seg in segments:
-        assert seg["end"] - seg["start"] <= transcribe.MAX_ALIGN_SEGMENT_SECONDS * 1.5
+    for c1, c2 in zip(cuts, cuts[1:]):
+        seconds = _LONG_DURATION * (c2 - c1) / len(_LONG_TEXT)
+        assert seconds <= transcribe.MAX_ALIGN_SEGMENT_SECONDS * 1.5
 
 
-def test_split_into_align_segments_covers_the_full_text_and_duration_contiguously():
-    text = "。".join(f"這是第{i}句話" for i in range(30)) + "。"
-    duration = 200.0
+def test_text_cut_points_prefers_sentence_boundaries():
+    cuts = transcribe._text_cut_points(_LONG_TEXT, _LONG_DURATION)
 
-    segments = transcribe._split_into_align_segments(text, duration)
-
-    assert "".join(s["text"] for s in segments) == text
-    assert segments[0]["start"] == 0.0
-    assert segments[-1]["end"] == duration
-    for a, b in zip(segments, segments[1:]):
-        assert a["end"] == b["start"]
+    # Every interior cut should land right after a full stop, not
+    # mid-sentence, since sentence breaks are plentiful in this text.
+    for cut in cuts[1:-1]:
+        assert _LONG_TEXT[cut - 1] == "。"
 
 
-def test_split_into_align_segments_prefers_sentence_boundaries():
-    text = "。".join(f"這是第{i}句話" for i in range(30)) + "。"
-    duration = 200.0
+def test_build_align_chunks_single_chunk_has_no_padding():
+    chunks = transcribe._build_align_chunks("哈囉世界", 10.0)
 
-    segments = transcribe._split_into_align_segments(text, duration)
+    assert len(chunks) == 1
+    chunk = chunks[0]
+    assert (chunk["core_start"], chunk["core_end"]) == (0.0, 10.0)
+    assert (chunk["ext_start"], chunk["ext_end"]) == (0.0, 10.0)
+    assert chunk["ext_text"] == "哈囉世界"
 
-    # Every cut but the very last should land right after a full stop,
-    # not mid-sentence, since sentence breaks are plentiful in this text.
-    for seg in segments[:-1]:
-        assert seg["text"].endswith("。")
+
+def test_build_align_chunks_cores_cover_duration_contiguously_without_overlap():
+    chunks = transcribe._build_align_chunks(_LONG_TEXT, _LONG_DURATION)
+
+    assert len(chunks) > 1
+    assert chunks[0]["core_start"] == 0.0
+    assert chunks[-1]["core_end"] == _LONG_DURATION
+    for a, b in zip(chunks, chunks[1:]):
+        assert a["core_end"] == b["core_start"]
+
+
+def test_build_align_chunks_pads_interior_chunks_on_both_sides():
+    chunks = transcribe._build_align_chunks(_LONG_TEXT, _LONG_DURATION)
+
+    first, last = chunks[0], chunks[-1]
+    assert first["ext_start"] == first["core_start"] == 0.0
+    assert first["ext_end"] > first["core_end"]  # padded on its one interior side
+    assert last["ext_end"] == last["core_end"] == _LONG_DURATION
+    assert last["ext_start"] < last["core_start"]
+
+    for chunk in chunks[1:-1]:
+        assert chunk["ext_start"] < chunk["core_start"]
+        assert chunk["ext_end"] > chunk["core_end"]
+
+
+def test_build_align_chunks_extended_text_includes_the_core_text():
+    chunks = transcribe._build_align_chunks(_LONG_TEXT, _LONG_DURATION)
+
+    for chunk in chunks:
+        core_text = _LONG_TEXT[
+            round(len(_LONG_TEXT) * chunk["core_start"] / _LONG_DURATION):
+            round(len(_LONG_TEXT) * chunk["core_end"] / _LONG_DURATION) or len(_LONG_TEXT)
+        ]
+        assert core_text in chunk["ext_text"]
+
+
+def test_build_align_chunks_core_offset_and_len_slice_out_exactly_the_core_text():
+    # The precise version of the test above: slicing each chunk's
+    # ext_text by its own core_offset/core_len must reconstruct the
+    # original text exactly, with no gap or overlap between chunks -
+    # this is what align_words() actually relies on, not the time fields.
+    chunks = transcribe._build_align_chunks(_LONG_TEXT, _LONG_DURATION)
+
+    reconstructed = "".join(
+        chunk["ext_text"][chunk["core_offset"]: chunk["core_offset"] + chunk["core_len"]]
+        for chunk in chunks
+    )
+    assert reconstructed == _LONG_TEXT
+
+
+def test_fix_alignment_anomalies_leaves_a_valid_sequence_unchanged():
+    words = [{"word": "a", "start": 0.0, "end": 1.0}, {"word": "b", "start": 1.0, "end": 2.0}]
+
+    assert transcribe._fix_alignment_anomalies([dict(w) for w in words]) == words
+
+
+def test_fix_alignment_anomalies_clamps_a_backward_jump_at_a_chunk_boundary():
+    words = [
+        {"word": "a", "start": 0.0, "end": 5.0},
+        {"word": "b", "start": 3.0, "end": 3.5},  # next chunk's guess started too early
+    ]
+
+    fixed = transcribe._fix_alignment_anomalies(words)
+
+    assert fixed[1]["start"] >= fixed[0]["end"]
+    assert fixed[1]["end"] >= fixed[1]["start"]
+
+
+def test_fix_alignment_anomalies_clamps_an_inverted_word():
+    words = [{"word": "a", "start": 2.0, "end": 1.0}]
+
+    fixed = transcribe._fix_alignment_anomalies(words)
+
+    assert fixed[0]["end"] >= fixed[0]["start"]
+
+
+def test_align_words_reconstructs_the_exact_text_with_no_gap_or_duplicate(monkeypatch):
+    # This is the bug the time-based version of this filter actually had:
+    # a word placed by the model just outside the *guessed* core window
+    # (which the padding exists precisely to allow) was being thrown away
+    # by both neighbors, silently dropping characters at every boundary.
+    # Position-based slicing must not do that: every chunk always returns
+    # one fake word per input character, so a correct reconstruction here
+    # depends only on core_offset/core_len lining up, with nothing to do
+    # with what timestamps the (fake) model happens to produce.
+    text = _LONG_TEXT
+    duration = _LONG_DURATION
+    chunks = transcribe._build_align_chunks(text, duration)
+    assert len(chunks) >= 2
+
+    monkeypatch.setattr(transcribe, "get_align_model", lambda name: (MagicMock(), MagicMock()))
+    monkeypatch.setattr(transcribe.whisperx, "load_audio", lambda path: MagicMock())
+
+    def fake_align(segments, align_model, align_metadata, audio, device):
+        (segment,) = segments
+        chunk_text = segment["text"]
+        return {"word_segments": [
+            {"word": ch, "start": segment["start"] + i, "end": segment["start"] + i + 1}
+            for i, ch in enumerate(chunk_text)
+        ]}
+
+    monkeypatch.setattr(transcribe.whisperx, "align", fake_align)
+
+    words = transcribe.align_words("audio.mp3", text, duration, None)
+
+    assert "".join(w["word"] for w in words) == text
