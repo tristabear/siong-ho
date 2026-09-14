@@ -26,6 +26,7 @@ Python 3.13, nor for any Python version on Intel macOS beyond torch
 """
 import argparse
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -158,6 +159,68 @@ def transcribe_text(
     return response.text
 
 
+# WhisperX's align() runs one unchunked forward pass per input segment,
+# and the wav2vec2 model's self-attention memory scales with that
+# segment's audio length - passing a whole multi-minute video as a single
+# segment pushed the pipeline VM's RSS from ~400MB to over 4GB and got it
+# OOM-killed (see service/jobs.py's peak-RSS logging, which is what caught
+# this). Splitting into segments this long or shorter keeps each forward
+# pass's memory roughly constant regardless of video length.
+MAX_ALIGN_SEGMENT_SECONDS = 30
+
+_SENTENCE_END_CHARS = set("。！？!?…\n")
+
+
+def _pick_cut_index(text: str, target: int, search_window: int = 40) -> int:
+    """Nudge a proportional text-split point to the nearest sentence-ending
+    punctuation within `search_window` characters, so a forced chunk
+    boundary is more likely to land on an actual pause in speech than
+    mid-utterance. Falls back to the raw proportional point if none is
+    close enough."""
+    for radius in range(search_window + 1):
+        for i in (target + radius, target - radius):
+            if 0 <= i < len(text) and text[i] in _SENTENCE_END_CHARS:
+                return i + 1
+    return target
+
+
+def _split_into_align_segments(text: str, duration: float) -> list[dict]:
+    """Split `text` into chunks of at most MAX_ALIGN_SEGMENT_SECONDS each,
+    proportionally by character position (Chinese is aligned character by
+    character - see the module docstring), nudged to nearby sentence
+    breaks. This is only a guess at where each chunk's audio boundary
+    falls, used to bound each align() forward pass's memory; the CTC
+    alignment inside each chunk still finds the correct time for every
+    character in it, so a boundary landing mid-utterance costs a little
+    accuracy right around that cut, not correctness elsewhere. Short
+    clips get back exactly the previous single-segment behavior."""
+    if duration <= MAX_ALIGN_SEGMENT_SECONDS or not text:
+        return [{"start": 0.0, "end": duration, "text": text}]
+
+    chunk_count = math.ceil(duration / MAX_ALIGN_SEGMENT_SECONDS)
+    cuts = [0]
+    for i in range(1, chunk_count):
+        target = round(len(text) * i / chunk_count)
+        cut = _pick_cut_index(text, target)
+        cuts.append(min(max(cut, cuts[-1] + 1), len(text)))
+    cuts.append(len(text))
+
+    segments = []
+    for c1, c2 in zip(cuts, cuts[1:]):
+        if c1 >= c2:
+            continue
+        segments.append({
+            "start": duration * c1 / len(text),
+            "end": duration * c2 / len(text),
+            "text": text[c1:c2],
+        })
+    if segments:
+        # The last boundary is exactly `duration`, not a rounded
+        # proportional value - otherwise trailing audio gets clipped.
+        segments[-1]["end"] = duration
+    return segments
+
+
 def align_words(
     audio_path: str, text: str, duration: float, align_model_name: Optional[str]
 ) -> list[dict]:
@@ -165,7 +228,7 @@ def align_words(
     only - its own ASR/transcription step is never invoked."""
     align_model, align_metadata = get_align_model(align_model_name)
     audio = whisperx.load_audio(audio_path)
-    segments = [{"start": 0.0, "end": duration, "text": text}]
+    segments = _split_into_align_segments(text, duration)
     result = whisperx.align(segments, align_model, align_metadata, audio, ALIGN_DEVICE)
     return [
         {"word": w["word"], "start": w["start"], "end": w["end"]}

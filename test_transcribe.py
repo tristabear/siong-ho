@@ -113,3 +113,49 @@ def test_build_initial_prompt_includes_every_term_when_under_the_cap():
 
     assert "都發局" in prompt
     assert "研究" in prompt
+
+
+def test_split_into_align_segments_keeps_short_clips_as_one_segment():
+    # Regression guard: this is the previous, unconditional behavior for
+    # any clip at or under the chunk size - must stay untouched.
+    segments = transcribe._split_into_align_segments("哈囉世界", 10.0)
+
+    assert segments == [{"start": 0.0, "end": 10.0, "text": "哈囉世界"}]
+
+
+def test_split_into_align_segments_bounds_long_clips():
+    text = "。".join(f"這是第{i}句話" for i in range(30)) + "。"
+    duration = 200.0
+
+    segments = transcribe._split_into_align_segments(text, duration)
+
+    assert len(segments) > 1
+    # Sentence-boundary snapping can push a cut a bit past the target -
+    # bounded, not exact, is the point (see _pick_cut_index's docstring).
+    for seg in segments:
+        assert seg["end"] - seg["start"] <= transcribe.MAX_ALIGN_SEGMENT_SECONDS * 1.5
+
+
+def test_split_into_align_segments_covers_the_full_text_and_duration_contiguously():
+    text = "。".join(f"這是第{i}句話" for i in range(30)) + "。"
+    duration = 200.0
+
+    segments = transcribe._split_into_align_segments(text, duration)
+
+    assert "".join(s["text"] for s in segments) == text
+    assert segments[0]["start"] == 0.0
+    assert segments[-1]["end"] == duration
+    for a, b in zip(segments, segments[1:]):
+        assert a["end"] == b["start"]
+
+
+def test_split_into_align_segments_prefers_sentence_boundaries():
+    text = "。".join(f"這是第{i}句話" for i in range(30)) + "。"
+    duration = 200.0
+
+    segments = transcribe._split_into_align_segments(text, duration)
+
+    # Every cut but the very last should land right after a full stop,
+    # not mid-sentence, since sentence breaks are plentiful in this text.
+    for seg in segments[:-1]:
+        assert seg["text"].endswith("。")
