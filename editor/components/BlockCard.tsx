@@ -98,7 +98,7 @@ export default function BlockCard({
       </header>
 
       {maybeMisaligned && (
-        <p className="block-flag">這段字幕對齊時，有一長段音訊被壓縮，可能時間會跑掉一點點 /ᐠ._. ྀིマ</p>
+        <p className="block-flag">這段在對齊時，音訊被壓縮，可能時間會跑掉一點點 /ᐠ._. ྀིマ</p>
       )}
 
       {block.lines.map((line, lineIndex) => (
