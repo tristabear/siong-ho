@@ -9,7 +9,7 @@ import uuid
 from pathlib import Path
 from typing import Optional
 
-from chunker import DEFAULT_BREAK_STRATEGY, chunk_transcript
+from chunker import DEFAULT_BREAK_STRATEGY, chunk_transcript, release_drivers
 from glossary import apply_glossary, load_glossary
 from transcribe import (
     DEFAULT_TRANSCRIPTION_MODEL,
@@ -18,6 +18,7 @@ from transcribe import (
     build_initial_prompt,
     extract_audio,
     get_duration_seconds,
+    release_align_model,
     transcribe_text,
 )
 
@@ -186,6 +187,10 @@ class JobStore:
             job.stage, job.message = "align", "Aligning word timestamps"
             async with _ML_STAGE_LOCK:
                 words = await asyncio.to_thread(align_words, str(audio_path), text, duration, None)
+                # Freed here, not left cached, so it's never resident at the
+                # same time as the chunk stage's CKIP models below - see
+                # release_align_model()'s docstring.
+                await asyncio.to_thread(release_align_model)
 
             job.stage, job.message = "glossary", "Applying glossary corrections"
             transcript = apply_glossary({"language": LANGUAGE, "text": text, "words": words}, glossary)
@@ -195,6 +200,7 @@ class JobStore:
                 elements = await asyncio.to_thread(
                     chunk_transcript, transcript, max_chars_per_line, lines_per_element, DEFAULT_BREAK_STRATEGY
                 )
+                await asyncio.to_thread(release_drivers)
 
             job.elements = elements
             job.audio_path = audio_path

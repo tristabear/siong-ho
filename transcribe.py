@@ -133,6 +133,16 @@ def get_align_model(align_model_name: Optional[str]):
     return _align_model_cache[align_model_name]
 
 
+def release_align_model() -> None:
+    """Drop the cached WhisperX alignment model. The pipeline's align stage
+    runs right before chunker.py loads its own (equally large) CKIP models
+    - the two together were observed pushing the pipeline VM over its
+    memory limit and getting OOM-killed mid-job. Caching the align model
+    only pays off if something also frees it once the align stage is done,
+    so service/jobs.py calls this before moving on to the chunk stage."""
+    _align_model_cache.clear()
+
+
 def transcribe_text(
     audio_path: str, model: str, initial_prompt: str, api_key: Optional[str] = None
 ) -> str:
