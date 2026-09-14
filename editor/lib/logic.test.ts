@@ -185,6 +185,36 @@ test("fully untimed blocks are flagged and only then borrow a span", () => {
   assert.ok(issues.some((i) => i.blockIndex === 1 && i.kind === "derived"));
 });
 
+test("a long run of implausibly short character durations is flagged", () => {
+  // 0.01s/char, well past a normal speaking pace and long enough (8
+  // characters) to be the "rushed through a chunk" signature, not just
+  // one or two genuinely fast syllables.
+  const doc = docFromElements([{ lines: ["這句話被壓縮到很短"], line_chars: [timed("這句話被壓縮到很短", 0, 0.01)] }]);
+  const issues = findIssues(doc, resolveTimings(doc));
+
+  assert.ok(issues.some((i) => i.blockIndex === 0 && i.kind === "maybe-misaligned"));
+});
+
+test("a couple of genuinely fast characters is not flagged", () => {
+  const doc = docFromElements([{ lines: ["快快慢慢慢慢慢"], line_chars: [
+    [...timed("快快", 0, 0.01), ...timed("慢慢慢慢慢", 0.02, 0.1)],
+  ] }]);
+  const issues = findIssues(doc, resolveTimings(doc));
+
+  assert.ok(!issues.some((i) => i.kind === "maybe-misaligned"));
+});
+
+test("a suspicious run spanning a block boundary flags both blocks", () => {
+  const doc = docFromElements([
+    { lines: ["前段被壓縮"], line_chars: [timed("前段被壓縮", 0, 0.01)] },
+    { lines: ["後段也被壓縮"], line_chars: [timed("後段也被壓縮", 0.05, 0.01)] },
+  ]);
+  const issues = findIssues(doc, resolveTimings(doc));
+
+  assert.ok(issues.some((i) => i.blockIndex === 0 && i.kind === "maybe-misaligned"));
+  assert.ok(issues.some((i) => i.blockIndex === 1 && i.kind === "maybe-misaligned"));
+});
+
 test("SRT export is standard and chronological", () => {
   const doc = docFromElements(sampleElements);
   const srt = buildSrt(doc, resolveTimings(doc));

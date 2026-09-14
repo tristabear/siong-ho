@@ -225,6 +225,10 @@ export default function Page() {
   }, [doc, maxChars]);
 
   const untimedCount = issues.filter((i) => i.kind === "derived").length;
+  const misalignedBlocks = useMemo(
+    () => new Set(issues.filter((i) => i.kind === "maybe-misaligned").map((i) => i.blockIndex)),
+    [issues]
+  );
 
   const handlePipelineElements = useCallback(
     (elements: unknown, name: string, audio: string | null) => {
@@ -571,6 +575,7 @@ export default function Page() {
                 block={block}
                 index={index}
                 timing={timings[index]}
+                maybeMisaligned={misalignedBlocks.has(index)}
                 maxChars={maxChars}
                 canMergeUp={index > 0}
                 onPlay={audioUrl ? playBlock : undefined}

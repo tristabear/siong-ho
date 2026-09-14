@@ -85,12 +85,55 @@ export function resolveTimings(doc: CaptionDoc): ResolvedTiming[] {
 
 export type TimingIssue = {
   blockIndex: number;
-  kind: "derived" | "empty-span" | "out-of-order" | "no-text";
+  kind: "derived" | "empty-span" | "out-of-order" | "no-text" | "maybe-misaligned";
   message: string;
 };
 
+// The alignment stage occasionally rushes through a stretch of characters
+// at close to its per-frame floor (a several-second phrase squeezed into a
+// fraction of a second), then leaves an oversized gap right after - a
+// known, unresolved cost of running alignment in bounded-length chunks
+// rather than over a whole recording at once (see transcribe.py's
+// MAX_ALIGN_SEGMENT_SECONDS). It is not detectable from the text or from
+// any one character alone, only from a run of consecutive characters all
+// pinned to an implausibly short span - a normal fast syllable or two
+// looks the same as one, so this only fires on a sustained run.
+const SUSPICIOUS_RUN_MAX_DURATION = 0.03; // seconds per character
+const SUSPICIOUS_RUN_MIN_LENGTH = 6; // consecutive characters
+
+/** Block indices containing any part of a suspicious run - a run can span
+ *  a block boundary if that's where chunker.py happened to break the
+ *  line, so this walks the whole document's tokens in order rather than
+ *  one block at a time. */
+function findSuspiciousBlocks(doc: CaptionDoc): Set<number> {
+  const flagged = new Set<number>();
+  let run: number[] = [];
+
+  const flushRun = () => {
+    if (run.length >= SUSPICIOUS_RUN_MIN_LENGTH) run.forEach((b) => flagged.add(b));
+    run = [];
+  };
+
+  doc.forEach((block, blockIndex) => {
+    for (const line of block.lines) {
+      for (const tk of line.tokens) {
+        const duration = tk.s !== null && tk.e !== null ? tk.e - tk.s : null;
+        if (duration !== null && duration <= SUSPICIOUS_RUN_MAX_DURATION) {
+          run.push(blockIndex);
+        } else {
+          flushRun();
+        }
+      }
+    }
+  });
+  flushRun();
+
+  return flagged;
+}
+
 export function findIssues(doc: CaptionDoc, timings: ResolvedTiming[]): TimingIssue[] {
   const issues: TimingIssue[] = [];
+  const suspicious = findSuspiciousBlocks(doc);
 
   doc.forEach((block, i) => {
     const t = timings[i];
@@ -110,6 +153,13 @@ export function findIssues(doc: CaptionDoc, timings: ResolvedTiming[]): TimingIs
     }
     if (i > 0 && t.start < timings[i - 1].start) {
       issues.push({ blockIndex: i, kind: "out-of-order", message: "Starts before the previous caption" });
+    }
+    if (suspicious.has(i)) {
+      issues.push({
+        blockIndex: i,
+        kind: "maybe-misaligned",
+        message: "這裡聽不清楚，可能時間會跑掉 /ᐠ._. ྀིマ",
+      });
     }
   });
 
