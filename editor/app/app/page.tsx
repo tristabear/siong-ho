@@ -582,6 +582,7 @@ export default function Page() {
                 block={block}
                 index={index}
                 timing={timings[index]}
+                maybeMisaligned={misalignedBlocks.has(index)}
                 maxChars={maxChars}
                 canMergeUp={index > 0}
                 onPlay={audioUrl ? playBlock : undefined}

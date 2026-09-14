@@ -9,6 +9,12 @@ type Props = {
   block: Block;
   index: number;
   timing: ResolvedTiming;
+  /** A long run of this block's characters came back from alignment at
+   *  an implausibly short duration each - a known cost of aligning in
+   *  bounded-length chunks rather than over the whole recording (see
+   *  editor/lib/timing.ts's findSuspiciousBlocks()). Worth a manual
+   *  listen; not necessarily wrong. */
+  maybeMisaligned?: boolean;
   maxChars: number;
   canMergeUp: boolean;
   /** Absent when there is no audio for this session. */
@@ -28,6 +34,7 @@ export default function BlockCard({
   block,
   index,
   timing,
+  maybeMisaligned,
   maxChars,
   canMergeUp,
   onPlay,
@@ -89,6 +96,10 @@ export default function BlockCard({
           </button>
         </span>
       </header>
+
+      {maybeMisaligned && (
+        <p className="block-flag">這段字幕對齊時，有一長段音訊被壓縮，可能時間會跑掉一點點 /ᐠ._. ྀིマ</p>
+      )}
 
       {block.lines.map((line, lineIndex) => (
         <div key={line.id}>
