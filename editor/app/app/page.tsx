@@ -569,13 +569,19 @@ export default function Page() {
               </p>
             )}
 
+            {misalignedBlocks.size > 0 && (
+              <p className="notice">
+                有 <strong>{misalignedBlocks.size}</strong>{" "}
+                段字幕在自動對齊時可能被壓縮到不合理的時間內，建議對照影片確認。
+              </p>
+            )}
+
             {doc.map((block, index) => (
               <BlockCard
                 key={block.id}
                 block={block}
                 index={index}
                 timing={timings[index]}
-                maybeMisaligned={misalignedBlocks.has(index)}
                 maxChars={maxChars}
                 canMergeUp={index > 0}
                 onPlay={audioUrl ? playBlock : undefined}
