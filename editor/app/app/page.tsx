@@ -389,7 +389,7 @@ export default function Page() {
 
   const exportSrt = useCallback(() => {
     if (!doc) return;
-    download(`${fileName}.srt`, buildSrt(doc, resolveTimings(doc)), "application/x-subrip;charset=utf-8", true);
+    download(`${fileName}.srt`, buildSrt(doc, resolveTimings(doc)), "application/octet-stream", true);
   }, [doc, fileName]);
 
   const exportWordTimings = useCallback(() => {
