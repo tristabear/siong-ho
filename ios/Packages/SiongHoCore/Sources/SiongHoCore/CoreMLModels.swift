@@ -99,7 +99,14 @@ public struct ModelBundle {
 
     /// `directory` holds align.mlmodelc, ws.mlmodelc, pos.mlmodelc,
     /// align-vocab.json, ckip-vocab.txt, ws-meta.json and pos-meta.json.
-    public init(directory: URL, computeUnits: MLComputeUnits = .all) throws {
+    ///
+    /// The alignment model defaults to CPU and GPU, not the Neural Engine:
+    /// the Neural Engine only computes in 16-bit, and the full-precision
+    /// alignment model is what matched the Python pipeline exactly
+    /// (tools/parity/compare.py). The CKIP models gave identical results
+    /// in 16-bit, so they may use any unit.
+    public init(directory: URL, computeUnits: MLComputeUnits = .all,
+                alignComputeUnits: MLComputeUnits = .cpuAndGPU) throws {
         struct Meta: Decodable {
             let cls_token_id: Int32
             let sep_token_id: Int32
@@ -121,7 +128,7 @@ public struct ModelBundle {
 
         aligner = ForcedAligner(
             model: try CoreMLCTCModel(compiledModelURL: directory.appendingPathComponent("align.mlmodelc"),
-                                      computeUnits: computeUnits),
+                                      computeUnits: computeUnits == .cpuOnly ? .cpuOnly : alignComputeUnits),
             vocabulary: alignVocab)
         segmenter = CkipWordSegmenter(
             vocab: vocab(wsMeta),

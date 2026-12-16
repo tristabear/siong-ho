@@ -57,3 +57,24 @@ of these needs to change, that's a deliberate conversation, not a default.
    design after finding the available Replicate model used a different,
    coarser alignment mechanism with no verified Chinese support. See
    docs/superpowers/specs/2026-09-10-hosted-pipeline-migration-design.md.)
+
+9. **The iOS app (上好, `ios/`) runs the pipeline on the phone, with no
+   login and no server of ours (December 2026).**
+   Requested explicitly to stop paying for an always-on pipeline host.
+   For the app this supersedes #7 and the hosting half of #8:
+   - Projects and the glossary are stored on the device only (no account,
+     no sync). The OpenAI key stays BYOK, kept in the iOS Keychain,
+     device-only.
+   - Alignment and CKIP run on the phone with the **same models**,
+     converted to Core ML unchanged (tools/parity/convert_models.py). The
+     Python logic around them (align chunking, WhisperX's trellis search,
+     CKIP windowing, chunker.py, glossary.py) and the editor's
+     timing-preserving edits are ported to Swift
+     (ios/Packages/SiongHoCore) and checked against answers from the
+     original code. Quality parity with the web pipeline is the bar: a
+     model change, a different alignment method or a cheaper word
+     segmenter is a deliberate conversation, not an optimisation.
+   - The full-precision alignment model is used, run on CPU/GPU rather
+     than the Neural Engine, because it matched the Python pipeline
+     exactly; CKIP is shipped in 16-bit because that also matched exactly.
+   The web app and the Fly.io pipeline are unchanged by this.

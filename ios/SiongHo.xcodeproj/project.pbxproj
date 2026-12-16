@@ -1,0 +1,450 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		070B1988D1D8422D55CD29FA /* SiongHoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2B776B630EB1D45F544EB7E0 /* SiongHoCore */; };
+		15A6F056539E8C38263E6EAC /* ModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC3DF1B1BF924976095B91A0 /* ModelStore.swift */; };
+		1EEF16ECC0333BD66E708F7B /* EditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F3CD524F1BFFD8FA23E84D0 /* EditorModel.swift */; };
+		2FEA76DF0B881316E459776C /* SiongHoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504DFB6AF24C4A088AC504B5 /* SiongHoApp.swift */; };
+		372E0EAE09AB7FF55E7AB7A8 /* LineField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F34C9A246FAAC7CB4CEF1F6 /* LineField.swift */; };
+		5425484A9C7ED02920968B96 /* SetupCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61F570CFF5345E944661DEA /* SetupCards.swift */; };
+		55138C1510237635D6B7B3E9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE777DBE047CB9C5D7FAAB6D /* Theme.swift */; };
+		5DFD2EDC8606C124984DDB85 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 144AFFBFB89C9D6D85E8762C /* EditorView.swift */; };
+		6F13F6BE490434AF84E2F51C /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470A53C7CC42733671A5FDF0 /* HomeView.swift */; };
+		844F1C246B4400CFCAF9ACB5 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED38F7734F3B906F1374D7AF /* SettingsView.swift */; };
+		84D5C249BE4E26D76DCF3352 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E6E0E5594E96C83B694BA925 /* PrivacyInfo.xcprivacy */; };
+		9EFB99C492C35EA73C5D1AE0 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DE5DD57D9FDFD03C15C0116 /* Keychain.swift */; };
+		B2B8FDEA399B8669BFFB3E45 /* ProcessingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7289DFE8FC403738471252D /* ProcessingView.swift */; };
+		C747764FCE3A1C6AF75F8025 /* GlossaryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73206911A418478AB8D75FA8 /* GlossaryView.swift */; };
+		E0280CBC32A90B9509510F21 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4789CCB043DA2CD18D8A943E /* Assets.xcassets */; };
+		EDF1FEC6D85FED3A2F753163 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7777EE0F96E9E312F76A692D /* AppModel.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		144AFFBFB89C9D6D85E8762C /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
+		470A53C7CC42733671A5FDF0 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		4789CCB043DA2CD18D8A943E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4DE5DD57D9FDFD03C15C0116 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		504DFB6AF24C4A088AC504B5 /* SiongHoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiongHoApp.swift; sourceTree = "<group>"; };
+		73206911A418478AB8D75FA8 /* GlossaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlossaryView.swift; sourceTree = "<group>"; };
+		7777EE0F96E9E312F76A692D /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		8CB7C2B0C902CFF7C79D63FD /* SiongHo.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SiongHo.entitlements; sourceTree = "<group>"; };
+		8F3CD524F1BFFD8FA23E84D0 /* EditorModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorModel.swift; sourceTree = "<group>"; };
+		934B80A56C248A6F1D894FD8 /* SiongHoCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = SiongHoCore; path = Packages/SiongHoCore; sourceTree = SOURCE_ROOT; };
+		96CBDBC0D1D071B832434C27 /* SiongHo.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SiongHo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		9F34C9A246FAAC7CB4CEF1F6 /* LineField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LineField.swift; sourceTree = "<group>"; };
+		A7289DFE8FC403738471252D /* ProcessingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingView.swift; sourceTree = "<group>"; };
+		AE777DBE047CB9C5D7FAAB6D /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		CC3DF1B1BF924976095B91A0 /* ModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelStore.swift; sourceTree = "<group>"; };
+		E6E0E5594E96C83B694BA925 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		ED38F7734F3B906F1374D7AF /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F61F570CFF5345E944661DEA /* SetupCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupCards.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		15E6C35A1FE3C527AB516EA6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				070B1988D1D8422D55CD29FA /* SiongHoCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		27023385F9543EBA55E5A309 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				96CBDBC0D1D071B832434C27 /* SiongHo.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		34435881C6E337E6FD55A63B /* Glossary */ = {
+			isa = PBXGroup;
+			children = (
+				73206911A418478AB8D75FA8 /* GlossaryView.swift */,
+			);
+			path = Glossary;
+			sourceTree = "<group>";
+		};
+		6670A107AA066C7021B43396 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				934B80A56C248A6F1D894FD8 /* SiongHoCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		6A5666C26DC1FAD6AC5760F1 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				4DE5DD57D9FDFD03C15C0116 /* Keychain.swift */,
+				CC3DF1B1BF924976095B91A0 /* ModelStore.swift */,
+				AE777DBE047CB9C5D7FAAB6D /* Theme.swift */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		7FB087AEC3F816CA9D2A5C50 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				7777EE0F96E9E312F76A692D /* AppModel.swift */,
+				4789CCB043DA2CD18D8A943E /* Assets.xcassets */,
+				E6E0E5594E96C83B694BA925 /* PrivacyInfo.xcprivacy */,
+				8CB7C2B0C902CFF7C79D63FD /* SiongHo.entitlements */,
+				504DFB6AF24C4A088AC504B5 /* SiongHoApp.swift */,
+				9E38ACD33FC9D41B17DEA64E /* Editor */,
+				34435881C6E337E6FD55A63B /* Glossary */,
+				92CA7709D8713DF723A6F273 /* Home */,
+				F8559410088E071EFF774BA9 /* Settings */,
+				6A5666C26DC1FAD6AC5760F1 /* Support */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		92CA7709D8713DF723A6F273 /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				470A53C7CC42733671A5FDF0 /* HomeView.swift */,
+				A7289DFE8FC403738471252D /* ProcessingView.swift */,
+				F61F570CFF5345E944661DEA /* SetupCards.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		9E38ACD33FC9D41B17DEA64E /* Editor */ = {
+			isa = PBXGroup;
+			children = (
+				8F3CD524F1BFFD8FA23E84D0 /* EditorModel.swift */,
+				144AFFBFB89C9D6D85E8762C /* EditorView.swift */,
+				9F34C9A246FAAC7CB4CEF1F6 /* LineField.swift */,
+			);
+			path = Editor;
+			sourceTree = "<group>";
+		};
+		B63FFDA9D2D0379F56B317A5 = {
+			isa = PBXGroup;
+			children = (
+				7FB087AEC3F816CA9D2A5C50 /* App */,
+				6670A107AA066C7021B43396 /* Packages */,
+				27023385F9543EBA55E5A309 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F8559410088E071EFF774BA9 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				ED38F7734F3B906F1374D7AF /* SettingsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		04B138F6B59E81B63B1B8499 /* SiongHo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 76F50BDBB55F539E01DE16A8 /* Build configuration list for PBXNativeTarget "SiongHo" */;
+			buildPhases = (
+				8D17ECD8E7799FA75E1BD9A0 /* Sources */,
+				BE6A288E0975BC7AFF5BD041 /* Resources */,
+				15E6C35A1FE3C527AB516EA6 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SiongHo;
+			packageProductDependencies = (
+				2B776B630EB1D45F544EB7E0 /* SiongHoCore */,
+			);
+			productName = SiongHo;
+			productReference = 96CBDBC0D1D071B832434C27 /* SiongHo.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CB8720B2C586CA63B7C9328A /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					04B138F6B59E81B63B1B8499 = {
+						DevelopmentTeam = GBCY234JL5;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 4F5DF80E8EAF2AFDDA358C04 /* Build configuration list for PBXProject "SiongHo" */;
+			developmentRegion = "zh-Hant-TW";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				"zh-Hant-TW",
+			);
+			mainGroup = B63FFDA9D2D0379F56B317A5;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				74DA1020135FD4446775AF60 /* XCLocalSwiftPackageReference "Packages/SiongHoCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 27023385F9543EBA55E5A309 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				04B138F6B59E81B63B1B8499 /* SiongHo */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BE6A288E0975BC7AFF5BD041 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E0280CBC32A90B9509510F21 /* Assets.xcassets in Resources */,
+				84D5C249BE4E26D76DCF3352 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8D17ECD8E7799FA75E1BD9A0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EDF1FEC6D85FED3A2F753163 /* AppModel.swift in Sources */,
+				1EEF16ECC0333BD66E708F7B /* EditorModel.swift in Sources */,
+				5DFD2EDC8606C124984DDB85 /* EditorView.swift in Sources */,
+				C747764FCE3A1C6AF75F8025 /* GlossaryView.swift in Sources */,
+				6F13F6BE490434AF84E2F51C /* HomeView.swift in Sources */,
+				9EFB99C492C35EA73C5D1AE0 /* Keychain.swift in Sources */,
+				372E0EAE09AB7FF55E7AB7A8 /* LineField.swift in Sources */,
+				15A6F056539E8C38263E6EAC /* ModelStore.swift in Sources */,
+				B2B8FDEA399B8669BFFB3E45 /* ProcessingView.swift in Sources */,
+				844F1C246B4400CFCAF9ACB5 /* SettingsView.swift in Sources */,
+				5425484A9C7ED02920968B96 /* SetupCards.swift in Sources */,
+				2FEA76DF0B881316E459776C /* SiongHoApp.swift in Sources */,
+				55138C1510237635D6B7B3E9 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		2CD40AFB202AD2F138ADC316 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = GBCY234JL5;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		5D00A657408D0FDA8E76D475 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = GBCY234JL5;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		86AE279BED16E75BD155C0E4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/SiongHo.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.siongho.captions;
+				PRODUCT_NAME = SiongHo;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A0D87ED54E84F7EF947E97C4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = App/SiongHo.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.siongho.captions;
+				PRODUCT_NAME = SiongHo;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4F5DF80E8EAF2AFDDA358C04 /* Build configuration list for PBXProject "SiongHo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5D00A657408D0FDA8E76D475 /* Debug */,
+				2CD40AFB202AD2F138ADC316 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		76F50BDBB55F539E01DE16A8 /* Build configuration list for PBXNativeTarget "SiongHo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A0D87ED54E84F7EF947E97C4 /* Debug */,
+				86AE279BED16E75BD155C0E4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		74DA1020135FD4446775AF60 /* XCLocalSwiftPackageReference "Packages/SiongHoCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/SiongHoCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		2B776B630EB1D45F544EB7E0 /* SiongHoCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SiongHoCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = CB8720B2C586CA63B7C9328A /* Project object */;
+}

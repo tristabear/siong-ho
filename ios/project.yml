@@ -1,0 +1,61 @@
+name: SiongHo
+options:
+  bundleIdPrefix: app.siongho
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: zh-Hant-TW
+  createIntermediateGroups: true
+
+packages:
+  SiongHoCore:
+    path: Packages/SiongHoCore
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: GBCY234JL5
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  SiongHo:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes:
+          - Info.plist
+    dependencies:
+      - package: SiongHoCore
+    entitlements:
+      path: App/SiongHo.entitlements
+      properties:
+        # The three models are about 1 GB; the alignment pass needs room
+        # on top of that.
+        com.apple.developer.kernel.increased-memory-limit: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.siongho.captions
+        PRODUCT_NAME: SiongHo
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 上好
+        CFBundleDevelopmentRegion: zh-Hant-TW
+        CFBundleLocalizations: [zh-Hant-TW]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSPhotoLibraryUsageDescription: 上好需要讀取你選的影片，才能做字幕。影片不會被上傳，只有聲音會送到 OpenAI 轉成文字。
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+        LSSupportsOpeningDocumentsInPlace: false
+        UIFileSharingEnabled: false
