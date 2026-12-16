@@ -8,6 +8,7 @@ struct OnboardingView: View {
         NavigationStack {
             WelcomePage()
         }
+        .background(Theme.canvas.ignoresSafeArea())
     }
 }
 
@@ -46,7 +47,8 @@ private struct WelcomePage: View {
             .padding(.horizontal, 24)
             .padding(.bottom, 24)
         }
-        .background(Theme.canvas)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Theme.canvas.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) {
             NavigationLink { KeySetupView(isOnboarding: true) } label: { Text("設定 API 金鑰") }
                 .buttonStyle(PrimaryButtonStyle())
@@ -96,6 +98,7 @@ struct KeySetupView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
             }
+            .listRowBackground(Theme.surface)
 
             Section {
                 HStack {
@@ -120,6 +123,7 @@ struct KeySetupView: View {
                 Label("金鑰僅儲存在這部 iPhone 的鑰匙圈中，不會傳送給開發者，也不會同步到其他裝置。",
                       systemImage: "lock.fill")
             }
+            .listRowBackground(Theme.surface)
 
             Section("取得 API 金鑰") {
                 Step(number: 1, text: "前往 [platform.openai.com/api-keys](https://platform.openai.com/api-keys)，以 Google、Microsoft 帳號或電子郵件註冊。")
@@ -130,6 +134,7 @@ struct KeySetupView: View {
                     Label("前往 OpenAI 金鑰頁面", systemImage: "arrow.up.right.square")
                 }
             }
+            .listRowBackground(Theme.surface)
 
             Section {
                 Text("點選「同意並儲存」即表示你同意：每次新增字幕時，影片的音訊會使用你的金鑰傳送至 OpenAI 轉為文字。影片畫面不會上傳，時間軸與斷行皆在 iPhone 上處理。請參閱 [OpenAI 隱私權政策](https://openai.com/policies/privacy-policy)。")
@@ -137,8 +142,10 @@ struct KeySetupView: View {
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
             }
+            .listRowBackground(Theme.surface)
         }
         .tint(Theme.accent)
+        .themedList()
         .navigationTitle(isOnboarding ? "API 金鑰" : "更換金鑰")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {

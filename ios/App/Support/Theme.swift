@@ -1,46 +1,40 @@
 import SwiftUI
 import UIKit
 
-/// The app's look: native iOS grouped surfaces, with the icon's amber as
-/// the accent and colour otherwise kept for meaning (over-limit counts,
-/// timing warnings).
+/// The app's look, shared with its sibling 有影 (~/code/uiann,
+/// docs/design/palette.md): always dark, warm charcoal surfaces and warm
+/// off-white text. Where 有影's accent is 柿色 orange, 上好's is the icon's
+/// 檨仔黃 mango yellow. Colour is otherwise kept for meaning (over-limit
+/// counts, timing warnings).
 enum Theme {
-    /// The icon's mustard yellow. Filled buttons use it with dark text in
-    /// both light and dark mode, like the icon itself.
+    /// The icon's mango yellow: filled buttons (with dark text), links,
+    /// progress and small marks. 11.4:1 on the background.
     static let brand = Color(uiBrand)
-    static let uiBrand = UIColor(red: 0xF2 / 255, green: 0xC1 / 255, blue: 0x59 / 255, alpha: 1)
-    static let onBrand = Color(red: 0x1A / 255, green: 0x1A / 255, blue: 0x1A / 255)
-    /// Amber dark enough to read as text on light backgrounds; the icon's
-    /// yellow in dark mode. Matches the AccentColor asset.
-    static let uiAccent = uiDynamic(light: 0xA0660E, dark: 0xF2C159)
-    static let accent = Color(uiAccent)
+    static let uiBrand = rgb(0xF2C159)
+    static let onBrand = Color(rgb(0x1A1A1A))
+    static let uiAccent = uiBrand
+    static let accent = brand
 
-    static let canvas = Color(uiColor: .systemGroupedBackground)
-    static let surface = Color(uiColor: .secondarySystemGroupedBackground)
-    static let sunken = Color(uiColor: .tertiarySystemFill)
-    static let text = Color.primary
-    static let muted = Color.secondary
-    static let faint = Color(uiColor: .tertiaryLabel)
+    // 有影's surfaces and text.
+    static let canvas = Color(rgb(0x0E0F11))
+    static let surface = Color(rgb(0x17191C))
+    static let sunken = Color(rgb(0x22252A))
+    static let hairline = Color(rgb(0x2E3238))
+    static let text = Color(uiText)
+    static let muted = Color(rgb(0xA3A7AE))
+    static let faint = Color(rgb(0x8C9199))
 
-    static let dangerBG = dynamic(light: 0xFDEBEC, dark: 0x3A2223)
-    static let dangerText = dynamic(light: 0xB3261E, dark: 0xF2A6A4)
-    static let warnBG = dynamic(light: 0xFBF0D5, dark: 0x382F1C)
-    static let warnText = dynamic(light: 0x8A5A00, dark: 0xE8C27A)
-    static let infoBG = dynamic(light: 0xE6F2FB, dark: 0x1C2F3D)
-    static let infoText = dynamic(light: 0x1F6C9F, dark: 0x91C7EA)
+    static let dangerBG = Color(rgb(0x3A2223))
+    static let dangerText = Color(rgb(0xFF7B7F))
+    static let warnBG = Color(rgb(0x382F1C))
+    static let warnText = Color(rgb(0xE8C27A))
+    static let infoBG = Color(rgb(0x1C2F3D))
+    static let infoText = Color(rgb(0x91C7EA))
 
-    static let uiText = UIColor.label
-    static let uiWarnText = uiDynamic(light: 0x8A5A00, dark: 0xE8C27A)
+    static let uiText = rgb(0xF2F1EE)
+    static let uiWarnText = rgb(0xE8C27A)
 
     static let cardRadius: CGFloat = 20
-
-    private static func uiDynamic(light: UInt32, dark: UInt32) -> UIColor {
-        UIColor { traits in rgb(traits.userInterfaceStyle == .dark ? dark : light) }
-    }
-
-    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        Color(uiDynamic(light: light, dark: dark))
-    }
 
     private static func rgb(_ hex: UInt32) -> UIColor {
         UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
@@ -89,10 +83,12 @@ struct PrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
-            .foregroundStyle(Theme.onBrand.opacity(isEnabled ? 1 : 0.45))
+            // Disabled is a solid grey, never see-through: it often sits
+            // over a scrolling list.
+            .foregroundStyle(isEnabled ? Theme.onBrand : Theme.faint)
             .padding(.vertical, 15)
             .frame(maxWidth: .infinity)
-            .background(Theme.brand.opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4),
+            .background(isEnabled ? Theme.brand.opacity(configuration.isPressed ? 0.8 : 1) : Theme.sunken,
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
@@ -137,5 +133,15 @@ struct StepNumber: View {
             .foregroundStyle(Theme.text)
             .frame(width: 24, height: 24)
             .overlay(Circle().stroke(Theme.text.opacity(0.25), lineWidth: 1))
+    }
+}
+
+extension View {
+    /// Lists and forms on the app's charcoal instead of the system greys.
+    func themedList() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Theme.canvas)
+            // Sheets otherwise get the system's lighter grey.
+            .presentationBackground(Theme.canvas)
     }
 }

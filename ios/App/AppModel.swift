@@ -41,6 +41,7 @@ final class AppModel {
         projects = projectStore.list()
         glossary = glossaryStore.load()
         #if DEBUG
+        if ProcessInfo.processInfo.environment["SIONGHO_SKIP_ONBOARDING"] != nil { hasAPIKey = true }
         // Device testing of the first-run download: SIONGHO_REDOWNLOAD=1
         // removes the models and downloads them again at launch.
         if ProcessInfo.processInfo.environment["SIONGHO_REDOWNLOAD"] != nil {
@@ -51,7 +52,6 @@ final class AppModel {
         #endif
         await models.load()
         #if DEBUG
-        if ProcessInfo.processInfo.environment["SIONGHO_SKIP_ONBOARDING"] != nil { hasAPIKey = true }
         startTestRunIfRequested()
         #endif
     }
