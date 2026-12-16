@@ -33,7 +33,6 @@ struct HomeView: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
                 }
-                .listRowBackground(Theme.surface)
                 if let error = app.error {
                     Section {
                         Notice(kind: .danger, text: Text(error))
@@ -41,11 +40,9 @@ struct HomeView: View {
                             .listRowBackground(Color.clear)
                             .onTapGesture { withAnimation { app.error = nil } }
                     }
-                    .listRowBackground(Theme.surface)
                 }
                 if app.hasAPIKey && app.models.state != .ready {
                     Section { ModelCard() }
-                    .listRowBackground(Theme.surface)
                 }
                 if app.projects.isEmpty {
                     GuideSections()
@@ -57,17 +54,14 @@ struct HomeView: View {
                     } header: {
                         Text("專案")
                     }
-                    .listRowBackground(Theme.surface)
                     Section {
                         NavigationLink { GuideView() } label: {
                             Label("使用說明", systemImage: "book")
                         }
                     }
-                    .listRowBackground(Theme.surface)
                 }
             }
             .listStyle(.insetGrouped)
-            .themedList()
             .listSectionSpacing(.compact)
             .navigationTitle("上好")
             .navigationBarTitleDisplayMode(.inline)
@@ -170,7 +164,7 @@ struct HomeView: View {
             .padding(.vertical, 15)
             .frame(maxWidth: .infinity)
             // Solid even when disabled, so the list never shows through.
-            .background(canCreate || importing ? Theme.brand : Theme.sunken,
+            .background(canCreate || importing ? Theme.brand : Theme.disabledFill,
                         in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .disabled(!canCreate)

@@ -61,14 +61,12 @@ struct GuideSections: View {
         } footer: {
             Text("建議在剪輯完成後再新增字幕。剪輯若有變動，時間軸會對不上。")
         }
-        .listRowBackground(Theme.surface)
 
         Section("關於") {
             fact("辨識與校正", "語音由 OpenAI GPT Transcribe 轉為文字，並針對台灣用語修正；斷詞由中研院 CKIP 處理。")
             fact("每行字數", "建議每行最多 6 個字。超過時以紅字提示，但不會強制；上限可自行調整。")
             fact("費用", "時間軸與斷行都在 iPhone 上完成，不需伺服器。轉文字使用你自己的 OpenAI API 金鑰，每分鐘約 NT$0.19。")
         }
-        .listRowBackground(Theme.surface)
     }
 
     private func fact(_ title: String, _ text: String) -> some View {
@@ -86,7 +84,6 @@ struct GuideView: View {
     var body: some View {
         List { GuideSections() }
             .listStyle(.insetGrouped)
-            .themedList()
             .navigationTitle("使用說明")
             .navigationBarTitleDisplayMode(.inline)
     }

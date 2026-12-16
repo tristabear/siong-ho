@@ -34,7 +34,6 @@ struct SettingsView: View {
                 } footer: {
                     Text("金鑰僅儲存在這部 iPhone 的鑰匙圈中。")
                 }
-                .listRowBackground(Theme.surface)
 
                 Section {
                     LabeledContent("狀態") {
@@ -50,7 +49,6 @@ struct SettingsView: View {
                 } footer: {
                     Text("時間軸：[wav2vec2 中文模型](https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-chinese-zh-cn)。斷詞與詞性：[中研院 CKIP Transformers](https://github.com/ckiplab/ckip-transformers)。兩者皆在 iPhone 上執行。")
                 }
-                .listRowBackground(Theme.surface)
 
                 Section {
                     Text("影片畫面不會離開這部 iPhone。新增字幕時，只有音訊會使用你的金鑰傳送至 OpenAI 轉為文字。時間軸、斷詞、斷行、專案與詞彙都只儲存在這部 iPhone 上，不需帳號，也沒有開發者的伺服器。")
@@ -61,17 +59,14 @@ struct SettingsView: View {
                 } header: {
                     Text("隱私")
                 }
-                .listRowBackground(Theme.surface)
 
                 Section {
                     LabeledContent("版本", value: Self.version)
                 } header: {
                     Text("關於上好")
                 }
-                .listRowBackground(Theme.surface)
             }
             .tint(Theme.accent)
-            .themedList()
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

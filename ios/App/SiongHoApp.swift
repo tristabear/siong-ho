@@ -16,7 +16,6 @@ struct SiongHoApp: App {
             HomeView()
                 .environment(app)
                 .tint(Theme.accent)
-                .preferredColorScheme(.dark)
                 .task { await app.start() }
         }
     }

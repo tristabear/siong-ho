@@ -42,7 +42,6 @@ struct GlossaryView: View {
                 } footer: {
                     Text("詞彙可協助 OpenAI 寫對專有名詞。若填入常見錯字，逐字稿中的錯字會自動更正。")
                 }
-                .listRowBackground(Theme.surface)
 
                 Section {
                     if app.glossary.isEmpty {
@@ -68,10 +67,8 @@ struct GlossaryView: View {
                 } header: {
                     Text("我的詞彙（\(app.glossary.count)）")
                 }
-                .listRowBackground(Theme.surface)
             }
             .tint(Theme.accent)
-            .themedList()
             .navigationTitle("我的詞彙")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
