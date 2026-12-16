@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SiongHoCore
 import SwiftUI
 import UIKit
@@ -130,14 +131,18 @@ final class AppModel {
                     self?.open(project)
                 }
             } catch {
-                #if DEBUG
-                print("[pipeline] failed: \(error)")
-                #endif
+                let stage = await MainActor.run { self?.run?.stage.title ?? "?" }
+                Self.log.error("pipeline failed at \(stage, privacy: .public): \(String(describing: error), privacy: .public)")
                 if let folder = workFolder { try? FileManager.default.removeItem(at: folder) }
-                let message = Self.message(for: error)
+                var message = Self.message(for: error)
+                #if DEBUG
+                // Test builds show what actually went wrong.
+                if let m = message { message = m + "\n\n［\(stage)］\(String(describing: error))" }
+                #endif
+                let shown = message
                 await MainActor.run {
                     self?.run = nil
-                    if let message { self?.error = message }
+                    if let shown { self?.error = shown }
                 }
             }
         }
@@ -147,6 +152,8 @@ final class AppModel {
     func cancelRun() {
         run?.task?.cancel()
     }
+
+    static let log = Logger(subsystem: "app.siongho.captions", category: "pipeline")
 
     static func message(for error: Error) -> String? {
         if error is CancellationError { return nil }

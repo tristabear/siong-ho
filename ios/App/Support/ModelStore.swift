@@ -58,6 +58,9 @@ final class ModelStore {
     /// Loads the models if they are installed. Loading takes a few seconds,
     /// so it runs off the main thread.
     func load() async {
+        // Create the folder up front, so the app owns it even when the
+        // models arrive some other way (copied on during development).
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         guard isInstalled else {
             state = .missing
             return

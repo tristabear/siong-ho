@@ -4,20 +4,21 @@ enum Brand {
     static let romanized = "siōng-hó"
 }
 
-/// The top of the home screen: the brand, what the app is, and one fact.
+/// The top of the home screen. The headline already says 上好, so the brand
+/// line above it is only the icon and the romanization.
 struct HomeHero: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image("Logo")
                     .resizable()
-                    .frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .frame(width: 32, height: 32)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .accessibilityHidden(true)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("上好").font(.title2.weight(.bold))
-                    Text(Brand.romanized).font(.body).foregroundStyle(Theme.muted)
-                }
+                Text(Brand.romanized)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.muted)
+                    .accessibilityLabel("上好 \(Brand.romanized)")
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text("上好的字幕工具")

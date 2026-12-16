@@ -21,10 +21,7 @@ private struct WelcomePage: View {
                         .frame(width: 96, height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("上好").font(.title2.weight(.bold))
-                        Text(Brand.romanized).font(.body).foregroundStyle(Theme.muted)
-                    }
+                    Text(Brand.romanized).font(.headline).foregroundStyle(Theme.muted)
                     Text("上好的字幕工具").font(.largeTitle.weight(.bold))
                         .multilineTextAlignment(.center)
                     Text("幫你精準上好台灣華語字幕")

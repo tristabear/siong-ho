@@ -59,3 +59,20 @@ SIMCTL_CHILD_SIONGHO_TEST_VIDEO=$PWD/tools/parity/fixtures/tts_meijia.wav \
 SIMCTL_CHILD_SIONGHO_TEST_TRANSCRIPT=$PWD/tools/parity/fixtures/tts_script.txt \
 xcrun simctl launch booted app.siongho.captions
 ```
+
+## Testing on an iPhone without hosted models
+
+Install a Debug build, **launch it once** (it creates its own
+`Application Support/Models/v1` and `Projects` folders), then copy the
+compiled models in. Copying before the first launch makes the copy tool
+create `Application Support` owned by the system, and the app can then not
+save projects ("Permission denied"): uninstall and start again.
+
+```bash
+cd tools/parity/build/app-mixed
+xcrun devicectl device copy to --device <id> --domain-type appDataContainer \
+  --domain-identifier app.siongho.captions \
+  --source align-vocab.json --source ckip-vocab.txt --source pos-meta.json --source ws-meta.json \
+  --source align.mlmodelc --source ws.mlmodelc --source pos.mlmodelc \
+  --destination "Library/Application Support/Models/v1"
+```
