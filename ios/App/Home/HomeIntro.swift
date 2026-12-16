@@ -24,7 +24,7 @@ struct HomeHero: View {
                 Text("上好的字幕工具")
                     .font(.title.weight(.bold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("幫你精準上好台灣華語字幕")
+                Text("精準上好台灣華語字幕")
                     .font(.body)
                     .foregroundStyle(Theme.text.opacity(0.8))
             }
@@ -39,11 +39,12 @@ struct HomeHero: View {
 /// length and cost. Shown in full on the home screen until the first
 /// project exists, then on its own page.
 struct GuideSections: View {
-    static let steps = [
-        "先在剪輯 App 完成影片剪輯",
-        "新增字幕，產生逐字稿",
-        "校對文字，調整斷行與分段",
-        "匯出 SRT 檔，匯入剪輯 App\n調整樣式，例如「有影」",
+    /// Each step, with an optional note under it.
+    static let steps: [(String, String?)] = [
+        ("先在剪輯 App 完成影片剪輯", "剪輯若在新增字幕後變動，時間軸會對不上。"),
+        ("新增字幕，產生逐字稿", nil),
+        ("校對文字，調整斷行與分段", nil),
+        ("匯出 SRT 檔，匯入剪輯 App\n調整樣式，例如「有影」", nil),
     ]
 
     var body: some View {
@@ -52,14 +53,18 @@ struct GuideSections: View {
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
                     StepNumber(number: i + 1)
                         .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
-                    Text(step).fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(step.0).fixedSize(horizontal: false, vertical: true)
+                        if let note = step.1 {
+                            Text(note).font(.subheadline).foregroundStyle(Theme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
                 .padding(.vertical, 4)
             }
         } header: {
             Text("使用方式")
-        } footer: {
-            Text("建議在剪輯完成後再新增字幕。剪輯若有變動，時間軸會對不上。")
         }
 
         Section("關於") {
