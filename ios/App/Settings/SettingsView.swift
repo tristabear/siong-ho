@@ -67,6 +67,7 @@ struct SettingsView: View {
                 }
             }
             .tint(Theme.accent)
+            .themedList()
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

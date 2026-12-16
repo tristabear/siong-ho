@@ -141,6 +141,7 @@ struct KeySetupView: View {
             }
         }
         .tint(Theme.accent)
+        .themedList()
         .navigationTitle(isOnboarding ? "API 金鑰" : "更換金鑰")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {

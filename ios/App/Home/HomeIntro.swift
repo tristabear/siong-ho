@@ -43,7 +43,7 @@ struct GuideSections: View {
         "先在剪輯 App 完成影片剪輯",
         "新增字幕，產生逐字稿",
         "校對文字，調整斷行與分段",
-        "匯出 SRT 檔，匯入剪輯 App（例如「有影」）調整樣式",
+        "匯出 SRT 檔，匯入剪輯 App\n調整樣式，例如「有影」",
     ]
 
     var body: some View {
@@ -84,6 +84,7 @@ struct GuideView: View {
     var body: some View {
         List { GuideSections() }
             .listStyle(.insetGrouped)
+            .themedList()
             .navigationTitle("使用說明")
             .navigationBarTitleDisplayMode(.inline)
     }

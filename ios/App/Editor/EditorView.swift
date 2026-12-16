@@ -126,6 +126,7 @@ private struct EditorHelp: View {
                 tip("play.fill", "播放此段", "點選時間旁的播放按鈕，播放此段音訊。")
                 tip("clock", "時間軸不會重新計算", "以上編輯都沿用原本的時間軸。新輸入的文字沒有時間，以虛線標示，匯出時依前後文字推估。")
             }
+            .themedList()
             .navigationTitle("編輯方式")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -211,7 +212,7 @@ struct BlockCardView: View {
                     .foregroundStyle(playing ? Theme.onBrand : Theme.text)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(playing ? Theme.brand : Theme.sunken, in: Capsule())
+                    .background(playing ? Theme.brand : Theme.mangoWash, in: Capsule())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(playing ? "停止播放" : "播放此段")

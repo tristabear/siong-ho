@@ -69,6 +69,7 @@ struct GlossaryView: View {
                 }
             }
             .tint(Theme.accent)
+            .themedList()
             .navigationTitle("我的詞彙")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

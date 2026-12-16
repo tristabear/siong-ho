@@ -62,6 +62,7 @@ struct HomeView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .themedList()
             .listSectionSpacing(.compact)
             .navigationTitle("上好")
             .navigationBarTitleDisplayMode(.inline)

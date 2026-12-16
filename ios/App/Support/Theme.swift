@@ -15,11 +15,18 @@ enum Theme {
     static let uiAccent = uiDynamic(light: 0xA0660E, dark: 0xF2C159)
     static let accent = Color(uiAccent)
 
-    static let canvas = Color(uiColor: .systemGroupedBackground)
+    /// Cream from the icon's corner in light mode; the system's dark
+    /// grouped background in dark mode.
+    static let uiCanvas = UIColor { traits in
+        traits.userInterfaceStyle == .dark ? .systemGroupedBackground : rgb(0xF6F1E7)
+    }
+    static let canvas = Color(uiCanvas)
+    /// A pale mango wash for icon tiles and the play button.
+    static let mangoWash = dynamic(light: 0xFCEBC2, dark: 0x3A2F18)
     static let surface = Color(uiColor: .secondarySystemGroupedBackground)
     static let sunken = Color(uiColor: .tertiarySystemFill)
     /// An opaque grey for disabled buttons that sit over scrolling content.
-    static let disabledFill = Color(uiColor: .systemGray5)
+    static let disabledFill = Color(UIColor { $0.userInterfaceStyle == .dark ? .systemGray5 : rgb(0xE8E0D0) })
     static let text = Color.primary
     static let muted = Color.secondary
     static let faint = Color(uiColor: .tertiaryLabel)
@@ -125,21 +132,30 @@ struct IconTile: View {
     var body: some View {
         Image(systemName: systemName)
             .font(.system(size: size * 0.44, weight: .medium))
-            .foregroundStyle(Theme.text)
+            .foregroundStyle(Theme.accent)
             .frame(width: size, height: size)
-            .background(Theme.sunken, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            .background(Theme.mangoWash, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
     }
 }
 
-/// A step number: ink on a hairline ring.
+/// A step number: dark ink on a mango disc, like the icon.
 struct StepNumber: View {
     let number: Int
 
     var body: some View {
         Text("\(number)")
-            .font(.footnote.weight(.semibold).monospacedDigit())
-            .foregroundStyle(Theme.text)
+            .font(.footnote.weight(.bold).monospacedDigit())
+            .foregroundStyle(Theme.onBrand)
             .frame(width: 24, height: 24)
-            .overlay(Circle().stroke(Theme.text.opacity(0.25), lineWidth: 1))
+            .background(Theme.brand, in: Circle())
+    }
+}
+
+extension View {
+    /// Lists and forms on the cream background instead of system grey.
+    func themedList() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Theme.canvas)
+            .presentationBackground(Theme.canvas)
     }
 }
