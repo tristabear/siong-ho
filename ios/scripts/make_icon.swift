@@ -1,6 +1,7 @@
-// Draws the 1024 px app icon: a cream speech bubble on warm beige, with an
-// orange play mark, 上好 in dark brown, two rows of caption lines and a
-// CC badge.
+// Draws the 1024 px app icon in the style of 有影 (uiann): a bold geometric
+// monogram on near-black, mustard yellow and cream, split by one diagonal cut.
+// Here the monogram is 上: the yellow upright, a play mark as its short
+// stroke, and a long base whose cream half reads as a caption bar.
 // Usage: swift ios/scripts/make_icon.swift <output.png>
 import AppKit
 
@@ -11,101 +12,81 @@ func rgb(_ hex: UInt32) -> CGColor {
     CGColor(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
             blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
 }
-let background = rgb(0xE8DCCB)
-let bubble = rgb(0xF8F4EC)
-let brown = rgb(0x4A3428)
-let orange = rgb(0xC97850)
-let lineColor = rgb(0xBFA997)
+let yellow = rgb(0xF2C159)
+let cream = rgb(0xF4F1EB)
 
 // No alpha channel: App Store icons must be opaque.
 let ctx = CGContext(data: nil, width: Int(size), height: Int(size), bitsPerComponent: 8, bytesPerRow: 0,
                     space: CGColorSpace(name: CGColorSpace.sRGB)!,
                     bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
-// Work in top-left coordinates, like the design.
+// Work in top-left coordinates.
 ctx.translateBy(x: 0, y: size)
 ctx.scaleBy(x: 1, y: -1)
 
-ctx.setFillColor(background)
-ctx.fill(CGRect(x: 0, y: 0, width: size, height: size))
+// Background: soft diagonal fade from charcoal to black, as in 有影.
+let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
+                          colors: [rgb(0x2C2C2C), rgb(0x161616), rgb(0x060606)] as CFArray,
+                          locations: [0, 0.45, 1])!
+ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size, y: size), options: [])
 
-// Bubble with its tail, bottom left.
-ctx.setFillColor(bubble)
-ctx.addPath(CGPath(roundedRect: CGRect(x: 158, y: 262, width: 708, height: 498), cornerWidth: 72, cornerHeight: 72, transform: nil))
+// Shift the whole mark so it sits optically centred.
+ctx.translateBy(x: 0, y: 30)
+
+let stroke: CGFloat = 128
+let corner: CGFloat = 30
+let fillet: CGFloat = 44
+
+// The upright and the base of 上.
+let upright = CGRect(x: 370, y: 196, width: stroke, height: 576)
+let base = CGRect(x: 196, y: 644, width: 632, height: stroke)
+var glyph = CGPath(roundedRect: upright, cornerWidth: corner, cornerHeight: corner, transform: nil)
+    .union(CGPath(roundedRect: base, cornerWidth: corner, cornerHeight: corner, transform: nil))
+// Rounded inside corners where the upright meets the base.
+for (cornerX, outward) in [(upright.minX, -1.0), (upright.maxX, 1.0)] as [(CGFloat, CGFloat)] {
+    let x0 = outward < 0 ? cornerX - fillet : cornerX
+    let square = CGPath(rect: CGRect(x: x0, y: base.minY - fillet, width: fillet, height: fillet), transform: nil)
+    let circleCenter = CGPoint(x: cornerX + outward * fillet, y: base.minY - fillet)
+    let circle = CGPath(ellipseIn: CGRect(x: circleCenter.x - fillet, y: circleCenter.y - fillet,
+                                          width: fillet * 2, height: fillet * 2), transform: nil)
+    glyph = glyph.union(square.subtracting(circle))
+}
+
+// One diagonal cut through the base, slanting like 有影's.
+let cutTop = CGPoint(x: 612, y: base.minY), cutBottom = CGPoint(x: 556, y: base.maxY)
+let slope = (cutBottom.x - cutTop.x) / (cutBottom.y - cutTop.y)
+func cutX(_ y: CGFloat, offset: CGFloat) -> CGFloat { cutTop.x + slope * (y - cutTop.y) + offset }
+let gap: CGFloat = 15  // half the gap width
+func halfPlane(left: Bool) -> CGPath {
+    let p = CGMutablePath()
+    let edge = left ? -gap : gap
+    let far: CGFloat = left ? -200 : size + 200
+    p.move(to: CGPoint(x: cutX(-200, offset: edge), y: -200))
+    p.addLine(to: CGPoint(x: cutX(size + 200, offset: edge), y: size + 200))
+    p.addLine(to: CGPoint(x: far, y: size + 200))
+    p.addLine(to: CGPoint(x: far, y: -200))
+    p.closeSubpath()
+    return p
+}
+
+ctx.setFillColor(yellow)
+ctx.addPath(glyph.intersection(halfPlane(left: true)))
 ctx.fillPath()
-let tail = CGMutablePath()
-tail.move(to: CGPoint(x: 268, y: 740))
-tail.addLine(to: CGPoint(x: 268, y: 832))
-tail.addQuadCurve(to: CGPoint(x: 298, y: 846), control: CGPoint(x: 272, y: 862))
-tail.addLine(to: CGPoint(x: 392, y: 740))
-tail.closeSubpath()
-ctx.addPath(tail)
+ctx.setFillColor(cream)
+ctx.addPath(glyph.intersection(halfPlane(left: false)))
 ctx.fillPath()
 
-// Play mark, with softened corners.
-ctx.setFillColor(orange)
-ctx.setStrokeColor(orange)
-ctx.setLineWidth(16)
-ctx.setLineJoin(.round)
+// Play mark as the short stroke of 上, with softened corners.
 let play = CGMutablePath()
-play.move(to: CGPoint(x: 258, y: 426))
-play.addLine(to: CGPoint(x: 258, y: 518))
-play.addLine(to: CGPoint(x: 336, y: 472))
+play.move(to: CGPoint(x: 566, y: 336))
+play.addLine(to: CGPoint(x: 566, y: 500))
+play.addLine(to: CGPoint(x: 708, y: 418))
 play.closeSubpath()
+ctx.setFillColor(yellow)
+ctx.setStrokeColor(yellow)
+ctx.setLineWidth(26)
+ctx.setLineJoin(.round)
 ctx.addPath(play)
 ctx.drawPath(using: .fillStroke)
-
-// Caption lines.
-ctx.setFillColor(lineColor)
-for r in [CGRect(x: 383, y: 607, width: 392, height: 23),
-          CGRect(x: 383, y: 659, width: 146, height: 23),
-          CGRect(x: 560, y: 659, width: 107, height: 23)] {
-    ctx.addPath(CGPath(roundedRect: r, cornerWidth: 11.5, cornerHeight: 11.5, transform: nil))
-    ctx.fillPath()
-}
-
-// CC badge.
-ctx.setFillColor(brown)
-ctx.addPath(CGPath(roundedRect: CGRect(x: 718, y: 198, width: 188, height: 128), cornerWidth: 30, cornerHeight: 30, transform: nil))
-ctx.fillPath()
-
-/// Draws text centred on `center` (top-left coordinates).
-func draw(_ string: String, font: NSFont, color: CGColor, center: CGPoint, kern: CGFloat = 0, embolden: CGFloat = 0) {
-    var attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor(cgColor: color)!, .kern: kern]
-    if embolden > 0 {
-        // Fill plus a same-colour outline, as a percentage of the font size.
-        attrs[.strokeWidth] = -embolden
-        attrs[.strokeColor] = NSColor(cgColor: color)!
-    }
-    let text = NSAttributedString(string: string, attributes: attrs)
-    let line = CTLineCreateWithAttributedString(text)
-    let bounds = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
-    ctx.saveGState()
-    // Text draws in bottom-left coordinates; flip back locally.
-    ctx.translateBy(x: center.x - bounds.midX, y: center.y + bounds.midY)
-    ctx.scaleBy(x: 1, y: -1)
-    ctx.textPosition = .zero
-    ctx.setLineJoin(.round)
-    ctx.setLineCap(.round)
-    CTLineDraw(line, ctx)
-    ctx.restoreGState()
-}
-
-// jf open 粉圓 (the web app's bundled rounded typeface), for the rounded
-// stroke ends of the design; PingFang if it cannot be loaded. Core Text
-// cannot read .woff2, so unpack it first:
-//   venv311/bin/python -c "from fontTools.ttLib import TTFont; f=TTFont('editor/app/fonts/jf-openhuninn-2.1.woff2'); f.flavor=None; f.save('ios/build/jf-openhuninn-2.1.ttf')"
-let huninnURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-    .appendingPathComponent("../build/jf-openhuninn-2.1.ttf").standardized
-var hanFont = NSFont(name: "PingFangTC-Semibold", size: 200) ?? NSFont.boldSystemFont(ofSize: 200)
-if let descriptors = CTFontManagerCreateFontDescriptorsFromURL(huninnURL as CFURL) as? [CTFontDescriptor],
-   let first = descriptors.first {
-    hanFont = CTFontCreateWithFontDescriptor(first, 200, nil) as NSFont
-} else {
-    print("note: could not load jf open huninn, using PingFang")
-}
-draw("上好", font: hanFont, color: brown, center: CGPoint(x: 578, y: 470), kern: 12, embolden: 4)
-let ccFont = NSFont.systemFont(ofSize: 92, weight: .bold)
-draw("CC", font: ccFont, color: CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1), center: CGPoint(x: 812, y: 262))
 
 let image = ctx.makeImage()!
 let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: out) as CFURL, "public.png" as CFString, 1, nil)!
