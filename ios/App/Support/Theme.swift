@@ -32,7 +32,7 @@ enum Theme {
     static let uiText = UIColor.label
     static let uiWarnText = uiDynamic(light: 0x8A5A00, dark: 0xE8C27A)
 
-    static let cardRadius: CGFloat = 16
+    static let cardRadius: CGFloat = 20
 
     private static func uiDynamic(light: UInt32, dark: UInt32) -> UIColor {
         UIColor { traits in rgb(traits.userInterfaceStyle == .dark ? dark : light) }
@@ -112,16 +112,30 @@ struct QuietButtonStyle: ButtonStyle {
     }
 }
 
-/// An icon on a rounded amber tile, for feature rows and list headers.
+/// An icon on a quiet neutral tile. Amber is kept for the main button,
+/// links and state, so tiles stay ink on grey.
 struct IconTile: View {
     var systemName: String
     var size: CGFloat = 36
 
     var body: some View {
         Image(systemName: systemName)
-            .font(.system(size: size * 0.46, weight: .semibold))
-            .foregroundStyle(Theme.onBrand)
+            .font(.system(size: size * 0.44, weight: .medium))
+            .foregroundStyle(Theme.text)
             .frame(width: size, height: size)
-            .background(Theme.brand, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            .background(Theme.sunken, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+    }
+}
+
+/// A step number: ink on a hairline ring.
+struct StepNumber: View {
+    let number: Int
+
+    var body: some View {
+        Text("\(number)")
+            .font(.footnote.weight(.semibold).monospacedDigit())
+            .foregroundStyle(Theme.text)
+            .frame(width: 24, height: 24)
+            .overlay(Circle().stroke(Theme.text.opacity(0.25), lineWidth: 1))
     }
 }

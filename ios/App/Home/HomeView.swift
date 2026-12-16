@@ -44,7 +44,9 @@ struct HomeView: View {
                 if app.hasAPIKey && app.models.state != .ready {
                     Section { ModelCard() }
                 }
-                if !app.projects.isEmpty {
+                if app.projects.isEmpty {
+                    GuideSections()
+                } else {
                     Section {
                         ForEach(visibleProjects) { project in
                             projectRow(project)
@@ -52,14 +54,11 @@ struct HomeView: View {
                     } header: {
                         Text("我的專案")
                     }
-                }
-                Section {
-                    HowItWorksCard()
-                }
-                Section {
-                    InfoCards()
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 0, leading: -20, bottom: 0, trailing: -20))
+                    Section {
+                        NavigationLink { GuideView() } label: {
+                            Label("怎麼運作與費用", systemImage: "book")
+                        }
+                    }
                 }
             }
             .listStyle(.insetGrouped)
@@ -116,17 +115,12 @@ struct HomeView: View {
     private func projectRow(_ project: Project) -> some View {
         Button { app.open(project) } label: {
             HStack(spacing: 14) {
-                Image(systemName: "captions.bubble.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
-                    .frame(width: 40, height: 40)
-                    .background(Theme.brand.opacity(0.18), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(project.name).font(.body.weight(.medium)).foregroundStyle(Theme.text).lineLimit(1)
+                    Text(project.name).font(.body.weight(.semibold)).foregroundStyle(Theme.text).lineLimit(1)
                     if !project.preview.isEmpty {
-                        Text(project.preview).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(project.preview).font(.subheadline).foregroundStyle(Theme.text.opacity(0.8)).lineLimit(1)
                     }
-                    Text(subtitle(for: project)).font(.caption).foregroundStyle(Theme.faint)
+                    Text(subtitle(for: project)).font(.caption).foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.faint)

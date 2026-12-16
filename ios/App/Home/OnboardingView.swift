@@ -21,12 +21,14 @@ private struct WelcomePage: View {
                         .frame(width: 96, height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
-                    VStack(spacing: 4) {
-                        Text("上好").font(.largeTitle.weight(.bold))
-                        Text(Brand.romanized).font(.title3).foregroundStyle(Theme.muted)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text("上好").font(.title2.weight(.bold))
+                        Text(Brand.romanized).font(.body).foregroundStyle(Theme.muted)
                     }
-                    Text("把影片裡說的話，變成對好時間、斷好行的繁體中文字幕。")
-                        .font(.body).foregroundStyle(Theme.muted)
+                    Text("台灣華語上好的字幕工具").font(.largeTitle.weight(.bold))
+                        .multilineTextAlignment(.center)
+                    Text("幫你上好字幕，精準逐字配對時間軸。")
+                        .font(.body).foregroundStyle(Theme.text.opacity(0.8))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -49,7 +51,7 @@ private struct WelcomePage: View {
         }
         .background(Theme.canvas)
         .safeAreaInset(edge: .bottom) {
-            NavigationLink { KeySetupView(isOnboarding: true) } label: { Text("開始設定") }
+            NavigationLink { KeySetupView(isOnboarding: true) } label: { Text("設定 API 金鑰") }
                 .buttonStyle(PrimaryButtonStyle())
                 .padding(.horizontal, 24)
                 .padding(.vertical, 8)
@@ -69,7 +71,7 @@ private struct FeatureRow: View {
             IconTile(systemName: icon, size: 40)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline)
-                Text(text).font(.subheadline).foregroundStyle(Theme.muted)
+                Text(text).font(.subheadline).foregroundStyle(Theme.text.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -161,11 +163,8 @@ struct KeySetupView: View {
 
         var body: some View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text("\(number)")
-                    .font(.footnote.weight(.bold).monospacedDigit())
-                    .foregroundStyle(Theme.onBrand)
-                    .frame(width: 22, height: 22)
-                    .background(Theme.brand, in: Circle())
+                StepNumber(number: number)
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
                 Text(text).font(.subheadline)
                     .fixedSize(horizontal: false, vertical: true)
             }
