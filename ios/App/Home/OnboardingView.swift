@@ -23,7 +23,7 @@ private struct WelcomePage: View {
                         .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
                     VStack(spacing: 4) {
                         Text("上好").font(.largeTitle.weight(.bold))
-                        Text("siōng hó").font(.title3).foregroundStyle(Theme.muted)
+                        Text(Brand.romanized).font(.title3).foregroundStyle(Theme.muted)
                     }
                     Text("把影片裡說的話，變成對好時間、斷好行的繁體中文字幕。")
                         .font(.body).foregroundStyle(Theme.muted)

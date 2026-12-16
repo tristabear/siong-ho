@@ -28,6 +28,11 @@ struct HomeView: View {
         @Bindable var app = app
         NavigationStack {
             List {
+                Section {
+                    HomeHero()
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+                }
                 if let error = app.error {
                     Section {
                         Notice(kind: .danger, text: Text(error))
@@ -39,31 +44,30 @@ struct HomeView: View {
                 if app.hasAPIKey && app.models.state != .ready {
                     Section { ModelCard() }
                 }
-                if !visibleProjects.isEmpty {
+                if !app.projects.isEmpty {
                     Section {
                         ForEach(visibleProjects) { project in
                             projectRow(project)
                         }
                     } header: {
-                        Text("專案")
+                        Text("我的專案")
                     }
+                }
+                Section {
+                    HowItWorksCard()
+                }
+                Section {
+                    InfoCards()
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 0, leading: -20, bottom: 0, trailing: -20))
                 }
             }
             .listStyle(.insetGrouped)
             .listSectionSpacing(.compact)
-            .overlay {
-                if app.projects.isEmpty && app.models.state == .ready {
-                    ContentUnavailableView {
-                        Label("還沒有字幕", systemImage: "captions.bubble")
-                    } description: {
-                        Text("選一支影片，上好會幫你轉成繁體中文字幕、對好每個字的時間，再斷好行。")
-                    }
-                } else if !query.isEmpty && visibleProjects.isEmpty {
-                    ContentUnavailableView.search(text: query)
-                }
-            }
             .navigationTitle("上好")
-            .searchable(text: $query, prompt: "搜尋專案")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(removing: .title)
+            .modifier(SearchWhenMany(enabled: app.projects.count > 5, query: $query))
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showGlossary = true } label: { Image(systemName: "character.book.closed") }
@@ -203,6 +207,20 @@ struct HomeView: View {
             app.process(video: copy, fileName: url.lastPathComponent)
         } catch {
             app.error = "無法讀取這個檔案。"
+        }
+    }
+}
+
+/// Search only earns its place once the project list is long.
+private struct SearchWhenMany: ViewModifier {
+    let enabled: Bool
+    @Binding var query: String
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content.searchable(text: $query, prompt: "搜尋專案")
+        } else {
+            content
         }
     }
 }

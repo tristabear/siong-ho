@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		06AD6AB03677AC458871189A /* HomeIntro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D57F63CA9D3060706B738B5 /* HomeIntro.swift */; };
 		070B1988D1D8422D55CD29FA /* SiongHoCore in Frameworks */ = {isa = PBXBuildFile; productRef = 2B776B630EB1D45F544EB7E0 /* SiongHoCore */; };
 		15A6F056539E8C38263E6EAC /* ModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC3DF1B1BF924976095B91A0 /* ModelStore.swift */; };
 		1EEF16ECC0333BD66E708F7B /* EditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F3CD524F1BFFD8FA23E84D0 /* EditorModel.swift */; };
@@ -31,6 +32,7 @@
 		4789CCB043DA2CD18D8A943E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4DE5DD57D9FDFD03C15C0116 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
 		504DFB6AF24C4A088AC504B5 /* SiongHoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiongHoApp.swift; sourceTree = "<group>"; };
+		5D57F63CA9D3060706B738B5 /* HomeIntro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeIntro.swift; sourceTree = "<group>"; };
 		73206911A418478AB8D75FA8 /* GlossaryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlossaryView.swift; sourceTree = "<group>"; };
 		7777EE0F96E9E312F76A692D /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		8CB7C2B0C902CFF7C79D63FD /* SiongHo.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SiongHo.entitlements; sourceTree = "<group>"; };
@@ -112,6 +114,7 @@
 		92CA7709D8713DF723A6F273 /* Home */ = {
 			isa = PBXGroup;
 			children = (
+				5D57F63CA9D3060706B738B5 /* HomeIntro.swift */,
 				470A53C7CC42733671A5FDF0 /* HomeView.swift */,
 				D3807796002533C4AF57616E /* OnboardingView.swift */,
 				A7289DFE8FC403738471252D /* ProcessingView.swift */,
@@ -227,6 +230,7 @@
 				1EEF16ECC0333BD66E708F7B /* EditorModel.swift in Sources */,
 				5DFD2EDC8606C124984DDB85 /* EditorView.swift in Sources */,
 				C747764FCE3A1C6AF75F8025 /* GlossaryView.swift in Sources */,
+				06AD6AB03677AC458871189A /* HomeIntro.swift in Sources */,
 				6F13F6BE490434AF84E2F51C /* HomeView.swift in Sources */,
 				9EFB99C492C35EA73C5D1AE0 /* Keychain.swift in Sources */,
 				372E0EAE09AB7FF55E7AB7A8 /* LineField.swift in Sources */,
