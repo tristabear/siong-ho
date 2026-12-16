@@ -44,7 +44,7 @@ struct GuideSections: View {
         ("先在剪輯 App 完成影片剪輯", "剪輯若在新增字幕後變動，時間軸會對不上。"),
         ("新增字幕，產生逐字稿", nil),
         ("校對文字，調整斷行與分段", nil),
-        ("匯出 SRT 檔，匯入剪輯 App\n調整樣式，例如「有影」", nil),
+        ("匯出 SRT 檔，匯入剪輯 App", "在剪輯 App 調整字幕樣式，例如「有影」。"),
     ]
 
     var body: some View {
