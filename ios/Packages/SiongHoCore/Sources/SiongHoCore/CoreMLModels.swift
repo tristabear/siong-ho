@@ -100,13 +100,15 @@ public struct ModelBundle {
     /// `directory` holds align.mlmodelc, ws.mlmodelc, pos.mlmodelc,
     /// align-vocab.json, ckip-vocab.txt, ws-meta.json and pos-meta.json.
     ///
-    /// The alignment model defaults to CPU and GPU, not the Neural Engine:
-    /// the Neural Engine only computes in 16-bit, and the full-precision
-    /// alignment model is what matched the Python pipeline exactly
-    /// (tools/parity/compare.py). The CKIP models gave identical results
-    /// in 16-bit, so they may use any unit.
-    public init(directory: URL, computeUnits: MLComputeUnits = .all,
-                alignComputeUnits: MLComputeUnits = .cpuAndGPU) throws {
+    /// Both default to the CPU, measured on an iPhone 17 Pro Max (iOS 27):
+    /// - CPU: a 2-minute recording aligned in 7 s, every timestamp and line
+    ///   break identical to the Python pipeline (tools/parity/compare.py).
+    /// - GPU: the first 50-second alignment window had not finished after
+    ///   7 minutes (variable-length input is recompiled for each shape).
+    /// - Neural Engine: iOS killed the app as the CKIP models ran, and it
+    ///   only computes in 16-bit, which moved alignment timestamps.
+    public init(directory: URL, computeUnits: MLComputeUnits = .cpuOnly,
+                alignComputeUnits: MLComputeUnits = .cpuOnly) throws {
         struct Meta: Decodable {
             let cls_token_id: Int32
             let sep_token_id: Int32

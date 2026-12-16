@@ -114,7 +114,9 @@ final class AppModel {
                 let folder = try store.makeWorkFolder()
                 workFolder = folder
                 let pipeline = Pipeline(models: bundle, transcriber: transcriber)
+                MemoryLog.note("start")
                 let result = try await pipeline.run(video: video, workDirectory: folder, glossary: glossary) { p in
+                    MemoryLog.note("\(p.stage) \(Int((p.fraction ?? 0) * 100))%")
                     Task { @MainActor in
                         self?.run?.stage = p.stage
                         self?.run?.fraction = p.fraction

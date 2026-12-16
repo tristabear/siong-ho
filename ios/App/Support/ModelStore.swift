@@ -57,6 +57,27 @@ final class ModelStore {
 
     /// Loads the models if they are installed. Loading takes a few seconds,
     /// so it runs off the main thread.
+    /// Which chips run the models. Test builds can override it with
+    /// SIONGHO_CKIP_UNITS / SIONGHO_ALIGN_UNITS (cpu, gpu, ane, all).
+    nonisolated static func computeUnits() -> (ckip: MLComputeUnits, align: MLComputeUnits) {
+        var ckip: MLComputeUnits = .cpuOnly, align: MLComputeUnits = .cpuOnly
+        #if DEBUG
+        func parse(_ name: String) -> MLComputeUnits? {
+            switch ProcessInfo.processInfo.environment[name] {
+            case "cpu": .cpuOnly
+            case "gpu": .cpuAndGPU
+            case "ane": .cpuAndNeuralEngine
+            case "all": .all
+            default: nil
+            }
+        }
+        ckip = parse("SIONGHO_CKIP_UNITS") ?? ckip
+        align = parse("SIONGHO_ALIGN_UNITS") ?? align
+        print("[units] ckip \(ckip.rawValue), align \(align.rawValue)")
+        #endif
+        return (ckip, align)
+    }
+
     func load() async {
         // Create the folder up front, so the app owns it even when the
         // models arrive some other way (copied on during development).
@@ -67,12 +88,14 @@ final class ModelStore {
         }
         state = .preparing
         let dir = directory
+        let (units, alignUnits) = Self.computeUnits()
         do {
             let loaded = try await Task.detached(priority: .userInitiated) {
-                try ModelBundle(directory: dir)
+                try ModelBundle(directory: dir, computeUnits: units, alignComputeUnits: alignUnits)
             }.value
             bundle = loaded
             state = .ready
+            MemoryLog.note("models loaded")
         } catch {
             state = .failed("無法載入模型。請重新下載。")
         }

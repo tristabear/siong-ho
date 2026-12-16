@@ -13,6 +13,9 @@ struct ProcessingView: View {
         VStack(spacing: 0) {
             if let run = app.run {
                 let current = steps.firstIndex(of: run.stage) ?? steps.count
+                // Centred in the safe area, so the ring never meets the
+                // Dynamic Island; scrolls only on a screen too short for it.
+                GeometryReader { geo in
                 ScrollView {
                     VStack(spacing: 28) {
                         VStack(spacing: 14) {
@@ -30,7 +33,6 @@ struct ProcessingView: View {
                                     .symbolEffect(.variableColor.iterative, options: .repeating)
                             }
                             .frame(width: 112, height: 112)
-                            .padding(.top, 40)
 
                             Text("正在新增字幕").font(.title2.weight(.bold))
                             Text(run.fileName).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
@@ -48,10 +50,14 @@ struct ProcessingView: View {
                             }
                         }
 
-                        Label("處理期間請讓 App 保持在前景，切換到其他 App 可能會中斷處理。", systemImage: "iphone")
+                        Label("處理完成前，請不要關閉 App 或切換到其他 App。", systemImage: "iphone")
                             .font(.footnote).foregroundStyle(Theme.muted)
                     }
                     .padding(.horizontal, 20)
+                    .padding(.vertical, 24)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
                 }
             }
             Button("取消") { confirmCancel = true }
@@ -67,9 +73,10 @@ struct ProcessingView: View {
         .interactiveDismissDisabled()
     }
 
-    /// Rough overall progress; alignment is by far the longest stage.
+    /// Rough overall progress. On an iPhone, waiting for OpenAI's
+    /// transcription is the longest stage; alignment takes seconds.
     private func overall(current: Int, fraction: Double?) -> Double {
-        let weights: [Double] = [0.05, 0.2, 0.6, 0.02, 0.13]
+        let weights: [Double] = [0.1, 0.55, 0.25, 0.02, 0.08]
         let done = weights.prefix(current).reduce(0, +)
         guard current < weights.count else { return 1 }
         return min(1, done + weights[current] * (fraction ?? 0.3))
@@ -90,15 +97,9 @@ struct ProcessingView: View {
             .font(.title3)
             .frame(width: 26)
             VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text(step.title)
-                        .font(.body.weight(order == current ? .semibold : .regular))
-                        .foregroundStyle(order <= current ? Theme.text : Theme.faint)
-                    Spacer()
-                    if step == .align && order == current {
-                        Text("需時最長").font(.caption).foregroundStyle(Theme.muted)
-                    }
-                }
+                Text(step.title)
+                    .font(.body.weight(order == current ? .semibold : .regular))
+                    .foregroundStyle(order <= current ? Theme.text : Theme.faint)
                 if order == current, let fraction {
                     ProgressView(value: fraction).tint(Theme.accent)
                 }
