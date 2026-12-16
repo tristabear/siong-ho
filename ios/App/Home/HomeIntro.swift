@@ -23,7 +23,7 @@ struct HomeHero: View {
                 Text("台灣華語字幕")
                     .font(.title.weight(.bold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("每個字都有精準的時間軸。")
+                Text("幫你上好字幕，精準逐字配對時間軸。")
                     .font(.body)
                     .foregroundStyle(Theme.text.opacity(0.8))
             }
@@ -42,7 +42,7 @@ struct GuideSections: View {
         "完成影片剪輯",
         "新增字幕，產生逐字稿",
         "校對文字，調整斷行與分段",
-        "匯出 SRT 檔，在「有影」以「匯入字幕檔」調整樣式",
+        "匯出 SRT 檔，匯入剪輯 App（例如「有影」）調整樣式",
     ]
 
     var body: some View {

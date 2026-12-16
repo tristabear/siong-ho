@@ -27,7 +27,7 @@ private struct WelcomePage: View {
                     }
                     Text("台灣華語字幕").font(.largeTitle.weight(.bold))
                         .multilineTextAlignment(.center)
-                    Text("每個字都有精準的時間軸。")
+                    Text("幫你上好字幕，精準逐字配對時間軸。")
                         .font(.body).foregroundStyle(Theme.text.opacity(0.8))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
