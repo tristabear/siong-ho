@@ -24,6 +24,23 @@ struct EditorView: View {
                 }
 
                 ForEach(Array(model.doc.enumerated()), id: \.element.id) { index, block in
+                    if index > 0 {
+                        // Sits in the gap between two captions and joins them.
+                        Button {
+                            withAnimation(.snappy) { model.mergeUp(index) }
+                        } label: {
+                            Label("合併", systemImage: "rectangle.compress.vertical")
+                                .font(.caption.weight(.medium))
+                                .padding(.horizontal, 10).padding(.vertical, 4)
+                                .background(Theme.surface, in: Capsule())
+                                .overlay(Capsule().strokeBorder(Theme.text.opacity(0.12)))
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, -4)
+                        .accessibilityLabel("與上一段合併")
+                    }
                     BlockCardView(model: model, block: block, index: index,
                                   timing: timings[index], maybeMisaligned: misaligned.contains(index))
                 }
@@ -105,6 +122,7 @@ private struct EditorHelp: View {
                 tip("return", "換行", "在行中按「換行」，將此段分成兩行。")
                 tip("arrow.turn.down.left", "分成兩段", "點選兩行之間的「分成兩段」，將一段字幕拆成兩段。")
                 tip("delete.left", "合併至上一行", "在行首按「刪除鍵」，與上一行合併。")
+                tip("rectangle.compress.vertical", "與上一段合併", "點選兩段字幕之間的「合併」，將兩段合為一段。")
                 tip("play.fill", "播放此段", "點選時間旁的播放按鈕，播放此段音訊。")
                 tip("clock", "時間軸不會重新計算", "以上編輯都沿用原本的時間軸。新輸入的文字沒有時間，以虛線標示，匯出時依前後文字推估。")
             }
@@ -207,9 +225,6 @@ struct BlockCardView: View {
             }
             Spacer()
             Menu {
-                if index > 0 {
-                    Button { model.mergeUp(index) } label: { Label("與上一段合併", systemImage: "arrow.up.to.line") }
-                }
                 Button(role: .destructive) { model.deleteBlock(index) } label: { Label("刪除此段", systemImage: "trash") }
             } label: {
                 Image(systemName: "ellipsis").font(.body.weight(.semibold)).foregroundStyle(Theme.muted)

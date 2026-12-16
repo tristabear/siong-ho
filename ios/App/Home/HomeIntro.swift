@@ -40,7 +40,7 @@ struct HomeHero: View {
 /// project exists, then on its own page.
 struct GuideSections: View {
     static let steps = [
-        "完成影片剪輯",
+        "先在剪輯 App 完成影片剪輯",
         "新增字幕，產生逐字稿",
         "校對文字，調整斷行與分段",
         "匯出 SRT 檔，匯入剪輯 App（例如「有影」）調整樣式",

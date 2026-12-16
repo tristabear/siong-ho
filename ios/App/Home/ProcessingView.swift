@@ -10,12 +10,14 @@ struct ProcessingView: View {
     private let steps: [PipelineStage] = [.audio, .transcribe, .align, .glossary, .chunk]
 
     var body: some View {
-        VStack(spacing: 0) {
+        // A navigation bar keeps the content clear of the Dynamic Island and
+        // holds 取消 where full-screen tasks put it, so it can never be
+        // pushed off the bottom of the screen.
+        NavigationStack {
+            Group {
             if let run = app.run {
                 let current = steps.firstIndex(of: run.stage) ?? steps.count
-                // Centred in the safe area, so the ring never meets the
-                // Dynamic Island; scrolls only on a screen too short for it.
-                GeometryReader { geo in
+                // Centred when it fits; scrolls on a screen too short for it.
                 ScrollView {
                     VStack(spacing: 28) {
                         VStack(spacing: 14) {
@@ -54,18 +56,22 @@ struct ProcessingView: View {
                             .font(.footnote).foregroundStyle(Theme.muted)
                     }
                     .padding(.horizontal, 20)
-                    .padding(.vertical, 24)
-                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: .infinity)
                 }
+                .defaultScrollAnchor(.center, for: .alignment)
                 .scrollBounceBehavior(.basedOnSize)
+            }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Theme.canvas)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { confirmCancel = true }
                 }
             }
-            Button("取消") { confirmCancel = true }
-                .buttonStyle(QuietButtonStyle())
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
         }
-        .background(Theme.canvas)
         .confirmationDialog("要取消處理嗎？", isPresented: $confirmCancel, titleVisibility: .visible) {
             Button("取消處理", role: .destructive) { app.cancelRun() }
             Button("繼續處理", role: .cancel) {}
