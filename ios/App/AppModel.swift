@@ -40,6 +40,15 @@ final class AppModel {
         projectStore.removeLeftoverWorkFolders()
         projects = projectStore.list()
         glossary = glossaryStore.load()
+        #if DEBUG
+        // Device testing of the first-run download: SIONGHO_REDOWNLOAD=1
+        // removes the models and downloads them again at launch.
+        if ProcessInfo.processInfo.environment["SIONGHO_REDOWNLOAD"] != nil {
+            models.remove()
+            await models.download()
+            return
+        }
+        #endif
         await models.load()
         #if DEBUG
         if ProcessInfo.processInfo.environment["SIONGHO_SKIP_ONBOARDING"] != nil { hasAPIKey = true }

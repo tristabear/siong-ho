@@ -2,6 +2,7 @@ import CoreML
 import CryptoKit
 import Foundation
 import SiongHoCore
+import UIKit
 
 /// Gets the three models onto the phone. They are about 1.6 GB, so they are
 /// downloaded once after install rather than shipped inside the app, then
@@ -28,8 +29,9 @@ final class ModelStore {
         var totalBytes: Int64 { files.reduce(0) { $0 + $1.size } }
     }
 
-    /// Where the published manifest lives. Set once the models are hosted.
-    static let manifestURL = URL(string: "https://example.invalid/siong-ho/models/v1/manifest.json")!
+    /// The published manifest: huggingface.co/tristabear/siong-ho, which
+    /// credits the original models and carries their licences.
+    static let manifestURL = URL(string: "https://huggingface.co/tristabear/siong-ho/resolve/main/v1/manifest.json")!
     static let version = 1
     static let approximateDownloadMB = 1600
     static let approximateDownloadText = "1.6 GB"
@@ -103,6 +105,9 @@ final class ModelStore {
 
     func download() async {
         state = .downloading(0)
+        // A locked screen suspends the app and stops the download.
+        UIApplication.shared.isIdleTimerDisabled = true
+        defer { UIApplication.shared.isIdleTimerDisabled = false }
         do {
             let (manifestData, _) = try await URLSession.shared.data(from: Self.manifestURL)
             let manifest = try JSONDecoder().decode(Manifest.self, from: manifestData)
@@ -112,18 +117,36 @@ final class ModelStore {
             try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
 
             var done: Int64 = 0
+            let total = Double(max(manifest.totalBytes, 1))
             for file in manifest.files {
-                let (temp, response) = try await URLSession.shared.download(from: file.url)
+                // Report bytes as they arrive: the alignment model alone is 1.2 GB.
+                let catcher = TaskCatcher()
+                let base = done
+                let ticker = Task { [weak self] in
+                    while !Task.isCancelled {
+                        if let task = catcher.task {
+                            self?.state = .downloading(Double(base + task.countOfBytesReceived) / total)
+                        }
+                        try? await Task.sleep(for: .milliseconds(300))
+                    }
+                }
+                defer { ticker.cancel() }
+                let (temp, response) = try await URLSession.shared.download(from: file.url, delegate: catcher)
+                ticker.cancel()
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
                 guard try Self.sha256(of: temp) == file.sha256 else { throw URLError(.cannotDecodeContentData) }
                 let dest = staging.appendingPathComponent(file.path)
                 try FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try FileManager.default.moveItem(at: temp, to: dest)
                 done += file.size
-                state = .downloading(Double(done) / Double(max(manifest.totalBytes, 1)))
+                state = .downloading(Double(done) / total)
+                #if DEBUG
+                print("[download] \(file.path) ok, \(Int(Double(done) / total * 100))%")
+                #endif
             }
 
             state = .preparing
+            MemoryLog.note("downloaded, compiling")
             let target = directory
             try await Task.detached(priority: .userInitiated) {
                 try Self.install(from: staging, to: target)
@@ -132,6 +155,10 @@ final class ModelStore {
         } catch is CancellationError {
             state = .missing
         } catch {
+            AppModel.log.error("model download failed: \(String(describing: error), privacy: .public)")
+            #if DEBUG
+            print("[download] failed: \(error)")
+            #endif
             state = .failed("無法下載模型。請檢查網路連線後再試一次。")
         }
     }
@@ -166,5 +193,17 @@ final class ModelStore {
             hasher.update(data: chunk)
         }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+}
+
+/// Hands back the download task URLSession creates, so its byte count can
+/// be read while the async download is in flight.
+private final class TaskCatcher: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var _task: URLSessionTask?
+    var task: URLSessionTask? { lock.withLock { _task } }
+
+    func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+        lock.withLock { _task = task }
     }
 }

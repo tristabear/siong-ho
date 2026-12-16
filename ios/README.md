@@ -60,19 +60,25 @@ SIMCTL_CHILD_SIONGHO_TEST_TRANSCRIPT=$PWD/tools/parity/fixtures/tts_script.txt \
 xcrun simctl launch booted app.siongho.captions
 ```
 
-## Testing on an iPhone without hosted models
+## Models
 
-Install a Debug build, **launch it once** (it creates its own
-`Application Support/Models/v1` and `Projects` folders), then copy the
-compiled models in. Copying before the first launch makes the copy tool
-create `Application Support` owned by the system, and the app can then not
-save projects ("Permission denied"): uninstall and start again.
+The app downloads its models from
+[huggingface.co/tristabear/siong-ho](https://huggingface.co/tristabear/siong-ho)
+(`v1/manifest.json` lists every file with its SHA-256). The model card
+credits the original models and carries their licences (GPL-3.0 for CKIP,
+Apache-2.0 for the alignment model). Both run on the CPU: on an iPhone the
+GPU stalled on alignment and the Neural Engine got the app killed.
+
+## Testing on an iPhone
+
+Install a Debug build with `xcrun devicectl device install app`. To test the
+first-run download, launch it with `SIONGHO_REDOWNLOAD=1`:
 
 ```bash
-cd tools/parity/build/app-mixed
-xcrun devicectl device copy to --device <id> --domain-type appDataContainer \
-  --domain-identifier app.siongho.captions \
-  --source align-vocab.json --source ckip-vocab.txt --source pos-meta.json --source ws-meta.json \
-  --source align.mlmodelc --source ws.mlmodelc --source pos.mlmodelc \
-  --destination "Library/Application Support/Models/v1"
+xcrun devicectl device process launch --console --device <id> \
+  --environment-variables '{"SIONGHO_REDOWNLOAD":"1"}' app.siongho.captions
 ```
+
+Do not copy models into the app with `devicectl device copy to`: everything
+it creates is owned by the system, and the app can then neither replace nor
+delete it (only uninstalling clears it).
