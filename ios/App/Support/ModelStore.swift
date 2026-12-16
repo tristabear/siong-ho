@@ -9,6 +9,7 @@ import SiongHoCore
 ///
 /// The manifest lists every file of the three .mlpackage folders plus the
 /// vocabulary files, each with its size and SHA-256.
+@MainActor
 @Observable
 final class ModelStore {
     enum State: Equatable {
@@ -110,7 +111,7 @@ final class ModelStore {
 
     /// Compiles each downloaded .mlpackage for this device and moves
     /// everything into place.
-    private static func install(from staging: URL, to target: URL) throws {
+    nonisolated private static func install(from staging: URL, to target: URL) throws {
         let fm = FileManager.default
         try? fm.removeItem(at: target)
         try fm.createDirectory(at: target, withIntermediateDirectories: true)
@@ -130,7 +131,7 @@ final class ModelStore {
         state = .missing
     }
 
-    private static func sha256(of url: URL) throws -> String {
+    nonisolated private static func sha256(of url: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hasher = SHA256()

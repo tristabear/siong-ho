@@ -7,6 +7,7 @@ import SwiftUI
 /// which only regroups tokens - timestamps are never recomputed
 /// (DECISIONS.md #3). Changes are saved to this device a moment after the
 /// last edit.
+@MainActor
 @Observable
 final class EditorModel: Hashable {
     private(set) var project: Project

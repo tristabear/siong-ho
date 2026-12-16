@@ -38,13 +38,23 @@ struct LineField: UIViewRepresentable {
         c.model = model
         view.onDeleteAtStart = { [weak model] in model?.mergeBackwards(lineID: line.id) }
 
-        if view.markedTextRange == nil && view.text != line.text {
-            let selection = view.selectedRange
-            view.attributedText = Self.styled(line, font: view.font)
-            let length = (line.text as NSString).length
-            view.selectedRange = NSRange(location: min(selection.location, length), length: 0)
-        } else if view.markedTextRange == nil {
-            view.attributedText = Self.styled(line, font: view.font)
+        // Never touch the text while an input method is composing, and only
+        // restyle when the text or its timed/untimed marking changed -
+        // replacing attributedText moves the caret, so put it back.
+        if view.markedTextRange == nil {
+            let styled = Self.styled(line, font: view.font)
+            if !view.attributedText.isEqual(to: styled) {
+                let selection = view.selectedRange
+                view.attributedText = styled
+                let length = (line.text as NSString).length
+                let location = min(selection.location, length)
+                view.selectedRange = NSRange(location: location, length: min(selection.length, length - location))
+            }
+            // New typing never inherits a neighbour's "untimed" underline.
+            view.typingAttributes = [
+                .font: view.font ?? UIFont.preferredFont(forTextStyle: .title3),
+                .foregroundColor: Theme.uiText,
+            ]
         }
 
         if let caret = model.pendingCaret, caret.lineID == line.id {

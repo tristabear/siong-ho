@@ -6,6 +6,7 @@ import UIKit
 /// App-wide state: the key, the models, saved projects, the glossary, and
 /// the run in progress. Everything is stored on this device; there is no
 /// account.
+@MainActor
 @Observable
 final class AppModel {
     let projectStore = ProjectStore.applicationSupport()
@@ -127,6 +128,9 @@ final class AppModel {
                     self?.open(project)
                 }
             } catch {
+                #if DEBUG
+                print("[pipeline] failed: \(error)")
+                #endif
                 if let folder = workFolder { try? FileManager.default.removeItem(at: folder) }
                 let message = Self.message(for: error)
                 await MainActor.run {

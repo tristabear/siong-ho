@@ -78,8 +78,9 @@ public enum AudioExtractor {
         return ExtractedAudio(samples: samples, fileURL: output)
     }
 
-    /// Mono 16 kHz AAC at 64 kbps: about 0.5 MB a minute, so up to roughly
-    /// 50 minutes stays under OpenAI's 25 MB upload limit.
+    /// Mono 16 kHz AAC at 32 kbps (the encoder refuses higher rates at
+    /// 16 kHz): about 0.24 MB a minute, so up to roughly 100 minutes stays
+    /// under OpenAI's 25 MB upload limit. Plenty for speech.
     static func writeAAC(_ samples: [Float], to url: URL) throws {
         try? FileManager.default.removeItem(at: url)
         let format = AVAudioFormat(standardFormatWithSampleRate: Double(ForcedAligner.sampleRate), channels: 1)!
@@ -87,7 +88,7 @@ public enum AudioExtractor {
             AVFormatIDKey: kAudioFormatMPEG4AAC,
             AVSampleRateKey: ForcedAligner.sampleRate,
             AVNumberOfChannelsKey: 1,
-            AVEncoderBitRateKey: 64_000,
+            AVEncoderBitRateKey: 32_000,
         ], commonFormat: .pcmFormatFloat32, interleaved: false)
 
         let frameCapacity = 16_000 * 10
