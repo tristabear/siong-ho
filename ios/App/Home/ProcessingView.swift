@@ -1,7 +1,7 @@
 import SiongHoCore
 import SwiftUI
 
-/// The stage list the web app's UploadPanel showed, with a ticking
+/// The run in progress: overall progress, each stage, and a ticking
 /// elapsed time as the honest sign a long stage is still alive.
 struct ProcessingView: View {
     @Environment(AppModel.self) private var app
@@ -10,33 +10,55 @@ struct ProcessingView: View {
     private let steps: [PipelineStage] = [.audio, .transcribe, .align, .glossary, .chunk]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(spacing: 0) {
             if let run = app.run {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("正在做字幕").font(.title2.weight(.semibold))
-                    Text(run.fileName).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
-                }
+                let current = steps.firstIndex(of: run.stage) ?? steps.count
+                ScrollView {
+                    VStack(spacing: 28) {
+                        VStack(spacing: 14) {
+                            ZStack {
+                                Circle().stroke(Theme.sunken, lineWidth: 8)
+                                Circle()
+                                    .trim(from: 0, to: overall(current: current, fraction: run.fraction))
+                                    .stroke(Theme.brand, style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                                    .rotationEffect(.degrees(-90))
+                                    .animation(.easeInOut(duration: 0.4), value: run.fraction)
+                                    .animation(.easeInOut(duration: 0.4), value: current)
+                                Image(systemName: "waveform")
+                                    .font(.system(size: 34, weight: .semibold))
+                                    .foregroundStyle(Theme.accent)
+                                    .symbolEffect(.variableColor.iterative, options: .repeating)
+                            }
+                            .frame(width: 112, height: 112)
+                            .padding(.top, 40)
 
-                VStack(alignment: .leading, spacing: 14) {
-                    ForEach(steps, id: \.self) { step in
-                        row(step, current: run.stage, fraction: run.fraction)
+                            Text("正在做字幕").font(.title2.weight(.bold))
+                            Text(run.fileName).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
+                            TimelineView(.periodic(from: run.startedAt, by: 1)) { context in
+                                let s = Int(context.date.timeIntervalSince(run.startedAt))
+                                Text("已經過 \(s / 60) 分 \(s % 60) 秒")
+                                    .font(.footnote.monospacedDigit()).foregroundStyle(Theme.faint)
+                            }
+                        }
+
+                        Card(spacing: 0) {
+                            ForEach(Array(steps.enumerated()), id: \.element) { order, step in
+                                if order > 0 { Divider().padding(.leading, 40) }
+                                row(step, order: order, current: current, fraction: run.fraction)
+                            }
+                        }
+
+                        Label("處理時請讓 app 保持在畫面上，切到別的 app 可能會讓處理中斷。", systemImage: "iphone")
+                            .font(.footnote).foregroundStyle(Theme.muted)
                     }
+                    .padding(.horizontal, 20)
                 }
-
-                TimelineView(.periodic(from: run.startedAt, by: 1)) { context in
-                    let s = Int(context.date.timeIntervalSince(run.startedAt))
-                    Text("已經過 \(s / 60) 分 \(s % 60) 秒").font(.footnote.monospacedDigit()).foregroundStyle(Theme.faint)
-                }
-
-                Text("處理時請讓 app 保持在畫面上。切到別的 app 可能會讓處理中斷。")
-                    .font(.footnote).foregroundStyle(Theme.muted)
             }
-            Spacer()
             Button("取消") { confirmCancel = true }
                 .buttonStyle(QuietButtonStyle())
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
         }
-        .padding(24)
         .background(Theme.canvas)
         .confirmationDialog("要取消這次處理嗎？", isPresented: $confirmCancel, titleVisibility: .visible) {
             Button("取消處理", role: .destructive) { app.cancelRun() }
@@ -45,33 +67,43 @@ struct ProcessingView: View {
         .interactiveDismissDisabled()
     }
 
+    /// Rough overall progress; alignment is by far the longest stage.
+    private func overall(current: Int, fraction: Double?) -> Double {
+        let weights: [Double] = [0.05, 0.2, 0.6, 0.02, 0.13]
+        let done = weights.prefix(current).reduce(0, +)
+        guard current < weights.count else { return 1 }
+        return min(1, done + weights[current] * (fraction ?? 0.3))
+    }
+
     @ViewBuilder
-    private func row(_ step: PipelineStage, current: PipelineStage, fraction: Double?) -> some View {
-        let order = steps.firstIndex(of: step)!
-        let currentOrder = steps.firstIndex(of: current) ?? steps.count
-        HStack(spacing: 12) {
+    private func row(_ step: PipelineStage, order: Int, current: Int, fraction: Double?) -> some View {
+        HStack(spacing: 14) {
             Group {
-                if order < currentOrder {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.text)
-                } else if order == currentOrder {
+                if order < current {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
+                } else if order == current {
                     ProgressView()
                 } else {
                     Image(systemName: "circle").foregroundStyle(Theme.faint)
                 }
             }
-            .frame(width: 22)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+            .font(.title3)
+            .frame(width: 26)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
                     Text(step.title)
-                        .foregroundStyle(order <= currentOrder ? Theme.text : Theme.faint)
-                    if step == .align && order == currentOrder {
-                        Text("・這一步最久").font(.footnote).foregroundStyle(Theme.muted)
+                        .font(.body.weight(order == current ? .semibold : .regular))
+                        .foregroundStyle(order <= current ? Theme.text : Theme.faint)
+                    Spacer()
+                    if step == .align && order == current {
+                        Text("這一步最久").font(.caption).foregroundStyle(Theme.muted)
                     }
                 }
-                if order == currentOrder, let fraction {
-                    ProgressView(value: fraction).frame(maxWidth: 200)
+                if order == current, let fraction {
+                    ProgressView(value: fraction).tint(Theme.accent)
                 }
             }
         }
+        .padding(.vertical, 12)
     }
 }

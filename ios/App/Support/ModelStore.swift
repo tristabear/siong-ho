@@ -3,7 +3,7 @@ import CryptoKit
 import Foundation
 import SiongHoCore
 
-/// Gets the three models onto the phone. They are about 1 GB, so they are
+/// Gets the three models onto the phone. They are about 1.6 GB, so they are
 /// downloaded once after install rather than shipped inside the app, then
 /// compiled for this device and kept in Application Support.
 ///
@@ -31,7 +31,7 @@ final class ModelStore {
     /// Where the published manifest lives. Set once the models are hosted.
     static let manifestURL = URL(string: "https://example.invalid/siong-ho/models/v1/manifest.json")!
     static let version = 1
-    static let approximateDownloadMB = 1000
+    static let approximateDownloadMB = 1600
 
     private(set) var state: State = .checking
     private(set) var bundle: ModelBundle?

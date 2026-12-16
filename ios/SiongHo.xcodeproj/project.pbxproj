@@ -12,7 +12,7 @@
 		1EEF16ECC0333BD66E708F7B /* EditorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F3CD524F1BFFD8FA23E84D0 /* EditorModel.swift */; };
 		2FEA76DF0B881316E459776C /* SiongHoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504DFB6AF24C4A088AC504B5 /* SiongHoApp.swift */; };
 		372E0EAE09AB7FF55E7AB7A8 /* LineField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F34C9A246FAAC7CB4CEF1F6 /* LineField.swift */; };
-		5425484A9C7ED02920968B96 /* SetupCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61F570CFF5345E944661DEA /* SetupCards.swift */; };
+		3872AC4C878EAEDC07F21D5B /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3807796002533C4AF57616E /* OnboardingView.swift */; };
 		55138C1510237635D6B7B3E9 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE777DBE047CB9C5D7FAAB6D /* Theme.swift */; };
 		5DFD2EDC8606C124984DDB85 /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 144AFFBFB89C9D6D85E8762C /* EditorView.swift */; };
 		6F13F6BE490434AF84E2F51C /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 470A53C7CC42733671A5FDF0 /* HomeView.swift */; };
@@ -41,9 +41,9 @@
 		A7289DFE8FC403738471252D /* ProcessingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessingView.swift; sourceTree = "<group>"; };
 		AE777DBE047CB9C5D7FAAB6D /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		CC3DF1B1BF924976095B91A0 /* ModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelStore.swift; sourceTree = "<group>"; };
+		D3807796002533C4AF57616E /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		E6E0E5594E96C83B694BA925 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		ED38F7734F3B906F1374D7AF /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		F61F570CFF5345E944661DEA /* SetupCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupCards.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -113,8 +113,8 @@
 			isa = PBXGroup;
 			children = (
 				470A53C7CC42733671A5FDF0 /* HomeView.swift */,
+				D3807796002533C4AF57616E /* OnboardingView.swift */,
 				A7289DFE8FC403738471252D /* ProcessingView.swift */,
-				F61F570CFF5345E944661DEA /* SetupCards.swift */,
 			);
 			path = Home;
 			sourceTree = "<group>";
@@ -231,9 +231,9 @@
 				9EFB99C492C35EA73C5D1AE0 /* Keychain.swift in Sources */,
 				372E0EAE09AB7FF55E7AB7A8 /* LineField.swift in Sources */,
 				15A6F056539E8C38263E6EAC /* ModelStore.swift in Sources */,
+				3872AC4C878EAEDC07F21D5B /* OnboardingView.swift in Sources */,
 				B2B8FDEA399B8669BFFB3E45 /* ProcessingView.swift in Sources */,
 				844F1C246B4400CFCAF9ACB5 /* SettingsView.swift in Sources */,
-				5425484A9C7ED02920968B96 /* SetupCards.swift in Sources */,
 				2FEA76DF0B881316E459776C /* SiongHoApp.swift in Sources */,
 				55138C1510237635D6B7B3E9 /* Theme.swift in Sources */,
 			);

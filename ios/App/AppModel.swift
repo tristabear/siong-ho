@@ -41,6 +41,7 @@ final class AppModel {
         glossary = glossaryStore.load()
         await models.load()
         #if DEBUG
+        if ProcessInfo.processInfo.environment["SIONGHO_SKIP_ONBOARDING"] != nil { hasAPIKey = true }
         startTestRunIfRequested()
         #endif
     }
@@ -56,6 +57,7 @@ final class AppModel {
         let copy = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "-" + (video as NSString).lastPathComponent)
         try? FileManager.default.copyItem(at: URL(fileURLWithPath: video), to: copy)
         testTranscriber = FixedTranscriber(text: text.trimmingCharacters(in: .whitespacesAndNewlines))
+        hasAPIKey = true  // skip onboarding; the fixed text stands in for OpenAI
         process(video: copy, fileName: (video as NSString).lastPathComponent)
     }
 

@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @State private var photoItem: PhotosPickerItem?
+    @State private var showPhotos = false
     @State private var showFiles = false
     @State private var importing = false
     @State private var renaming: Project?
@@ -13,34 +14,57 @@ struct HomeView: View {
     @State private var deleting: Project?
     @State private var showGlossary = false
     @State private var showSettings = false
+    @State private var query = ""
+
+    private var canCreate: Bool { app.hasAPIKey && app.models.state == .ready && !importing }
+
+    private var visibleProjects: [Project] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return app.projects }
+        return app.projects.filter { $0.name.localizedCaseInsensitiveContains(q) || $0.preview.contains(q) }
+    }
 
     var body: some View {
         @Bindable var app = app
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    if let error = app.error {
+            List {
+                if let error = app.error {
+                    Section {
                         Notice(kind: .danger, text: Text(error))
+                            .listRowInsets(EdgeInsets())
+                            .listRowBackground(Color.clear)
+                            .onTapGesture { withAnimation { app.error = nil } }
                     }
-                    if !app.hasAPIKey {
-                        APIKeyCard()
-                    } else if app.models.state != .ready {
-                        ModelCard()
-                    } else {
-                        pickCard
-                    }
-                    if !app.projects.isEmpty { projectList }
                 }
-                .padding(16)
+                if app.hasAPIKey && app.models.state != .ready {
+                    Section { ModelCard() }
+                }
+                if !visibleProjects.isEmpty {
+                    Section {
+                        ForEach(visibleProjects) { project in
+                            projectRow(project)
+                        }
+                    } header: {
+                        Text("專案")
+                    }
+                }
             }
-            .background(Theme.canvas)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HStack(spacing: 6) {
-                        Text("上好").font(.title2.weight(.semibold))
-                        Text("siōng hó").font(.title3).foregroundStyle(Theme.faint)
+            .listStyle(.insetGrouped)
+            .listSectionSpacing(.compact)
+            .overlay {
+                if app.projects.isEmpty && app.models.state == .ready {
+                    ContentUnavailableView {
+                        Label("還沒有字幕", systemImage: "captions.bubble")
+                    } description: {
+                        Text("選一支影片，上好會幫你轉成繁體中文字幕、對好每個字的時間，再斷好行。")
                     }
+                } else if !query.isEmpty && visibleProjects.isEmpty {
+                    ContentUnavailableView.search(text: query)
                 }
+            }
+            .navigationTitle("上好")
+            .searchable(text: $query, prompt: "搜尋專案")
+            .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showGlossary = true } label: { Image(systemName: "character.book.closed") }
                         .accessibilityLabel("我的詞彙")
@@ -48,7 +72,7 @@ struct HomeView: View {
                         .accessibilityLabel("設定")
                 }
             }
-            .navigationBarTitleDisplayMode(.inline)
+            .safeAreaInset(edge: .bottom) { newButton }
             .navigationDestination(item: $app.openProject) { editor in
                 EditorView(model: editor)
             }
@@ -57,13 +81,18 @@ struct HomeView: View {
             .fullScreenCover(isPresented: Binding(get: { app.run != nil }, set: { _ in })) {
                 ProcessingView()
             }
+            .fullScreenCover(isPresented: Binding(get: { !app.hasAPIKey }, set: { _ in })) {
+                OnboardingView()
+            }
+            .photosPicker(isPresented: $showPhotos, selection: $photoItem, matching: .videos,
+                          preferredItemEncoding: .current)
             .fileImporter(isPresented: $showFiles, allowedContentTypes: [.movie, .audio]) { result in
                 if case .success(let url) = result { importFile(url) }
             }
             .onChange(of: photoItem) { _, item in
                 if let item { importPhoto(item) }
             }
-            .alert("專案名稱", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            .alert("重新命名", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField("專案名稱", text: $newName)
                 Button("取消", role: .cancel) {}
                 Button("儲存") { if let p = renaming { app.rename(p, to: newName) } }
@@ -71,51 +100,82 @@ struct HomeView: View {
             .confirmationDialog(deleting.map { "刪除「\($0.name)」？" } ?? "",
                                 isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                                 titleVisibility: .visible) {
-                Button("刪除", role: .destructive) { if let p = deleting { app.delete(p) } }
+                Button("刪除專案", role: .destructive) { if let p = deleting { withAnimation { app.delete(p) } } }
+            } message: {
+                Text("字幕和聲音都會從這支手機刪除，無法復原。")
             }
         }
     }
 
-    private var pickCard: some View {
-        Card {
-            Text("選一支影片").font(.headline)
-            Text("上好會把說話轉成繁體中文字幕，對好每個字的時間，再幫你斷好行。你可以修改後匯出 SRT。")
-                .font(.subheadline).foregroundStyle(Theme.muted)
-            PhotosPicker(selection: $photoItem, matching: .videos, preferredItemEncoding: .current) {
-                Label(importing ? "正在讀取影片…" : "從相簿選影片", systemImage: "photo.on.rectangle")
-            }
-            .buttonStyle(PrimaryButtonStyle())
-            .disabled(importing)
-            Button { showFiles = true } label: { Label("從檔案選擇", systemImage: "folder") }
-                .buttonStyle(QuietButtonStyle())
-                .disabled(importing)
-        }
-    }
+    // MARK: rows
 
-    private var projectList: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("過去的專案").font(.headline).padding(.top, 8)
-            ForEach(app.projects) { project in
-                Button { app.open(project) } label: {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(project.name).font(.body).foregroundStyle(Theme.text).lineLimit(1)
-                        if !project.preview.isEmpty {
-                            Text(project.preview).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
-                        }
-                        Text(project.updatedAt.formatted(.dateTime.year().month().day().locale(Locale(identifier: "zh_TW"))))
-                            .font(.caption).foregroundStyle(Theme.faint)
+    private func projectRow(_ project: Project) -> some View {
+        Button { app.open(project) } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "captions.bubble.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 40, height: 40)
+                    .background(Theme.brand.opacity(0.18), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(project.name).font(.body.weight(.medium)).foregroundStyle(Theme.text).lineLimit(1)
+                    if !project.preview.isEmpty {
+                        Text(project.preview).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
                     }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius).stroke(Theme.border, lineWidth: 1))
+                    Text(subtitle(for: project)).font(.caption).foregroundStyle(Theme.faint)
                 }
-                .contextMenu {
-                    Button("重新命名") { newName = project.name; renaming = project }
-                    Button("刪除", role: .destructive) { deleting = project }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.faint)
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .swipeActions(edge: .trailing) {
+            Button(role: .destructive) { deleting = project } label: { Label("刪除", systemImage: "trash") }
+            Button { newName = project.name; renaming = project } label: { Label("重新命名", systemImage: "pencil") }
+                .tint(.gray)
+        }
+        .contextMenu {
+            Button { newName = project.name; renaming = project } label: { Label("重新命名", systemImage: "pencil") }
+            Button(role: .destructive) { deleting = project } label: { Label("刪除", systemImage: "trash") }
+        }
+    }
+
+    private func subtitle(for project: Project) -> String {
+        let date = project.updatedAt.formatted(.relative(presentation: .named).locale(Locale(identifier: "zh_TW")))
+        return "\(date)・\(project.doc.count) 段字幕"
+    }
+
+    private var newButton: some View {
+        Menu {
+            Button { showPhotos = true } label: { Label("從相簿選影片", systemImage: "photo.on.rectangle") }
+            Button { showFiles = true } label: { Label("從檔案選擇", systemImage: "folder") }
+        } label: {
+            HStack(spacing: 8) {
+                if importing {
+                    ProgressView().tint(Theme.onBrand)
+                    Text("正在讀取影片…")
+                } else {
+                    Image(systemName: "plus")
+                    Text("做新的字幕")
                 }
             }
-            Text("長按專案可以重新命名或刪除。").font(.caption).foregroundStyle(Theme.faint)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Theme.onBrand)
+            .padding(.vertical, 15)
+            .frame(maxWidth: .infinity)
+            .background(Theme.brand, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .opacity(canCreate ? 1 : 0.45)
+        }
+        .disabled(!canCreate)
+        .tint(Theme.accent)
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .background(alignment: .bottom) {
+            LinearGradient(colors: [Theme.canvas.opacity(0), Theme.canvas], startPoint: .top, endPoint: .center)
+                .ignoresSafeArea()
         }
     }
 

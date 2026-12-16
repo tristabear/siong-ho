@@ -1,49 +1,81 @@
 import SiongHoCore
 import SwiftUI
 
-/// "我的詞彙", now stored on this device instead of behind a login.
+/// "我的詞彙", stored on this device instead of behind a login.
 struct GlossaryView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     @State private var right = ""
     @State private var wrong = ""
     @State private var error: String?
+    @FocusState private var focus: Field?
+
+    private enum Field { case right, wrong }
+
+    private var canAdd: Bool { !right.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("正確字詞，例：都發局", text: $right)
-                    TextField("常見錯誤打法（選填）", text: $wrong)
-                    Button("新增") { add() }
-                        .disabled(right.trimmingCharacters(in: .whitespaces).isEmpty)
+                    LabeledContent("正確寫法") {
+                        TextField("例：都發局", text: $right)
+                            .focused($focus, equals: .right)
+                            .submitLabel(.next)
+                            .onSubmit { focus = .wrong }
+                    }
+                    LabeledContent("常見錯字") {
+                        TextField("選填，例：都法局", text: $wrong)
+                            .focused($focus, equals: .wrong)
+                            .submitLabel(.done)
+                            .onSubmit { if canAdd { add() } }
+                    }
+                    Button { add() } label: {
+                        Label("新增詞彙", systemImage: "plus.circle.fill")
+                    }
+                    .disabled(!canAdd)
                     if let error {
                         Text(error).foregroundStyle(Theme.dangerText).font(.footnote)
                     }
+                } header: {
+                    Text("新增")
                 } footer: {
-                    Text("新增的詞彙會幫助轉文字時寫對，也會在逐字稿中自動修正。如果知道常被打錯成什麼，可以填在第二格。")
+                    Text("詞彙會提示 OpenAI 寫對專有名詞。填了常見錯字的話，逐字稿裡的錯字也會自動換成正確寫法。")
                 }
 
-                Section("我的詞彙") {
+                Section {
                     if app.glossary.isEmpty {
-                        Text("還沒有新增任何詞彙。").foregroundStyle(Theme.muted)
+                        Text("還沒有詞彙。人名、地名、機關或品牌名稱都很適合加進來。")
+                            .font(.subheadline).foregroundStyle(Theme.muted)
                     }
                     ForEach(app.glossary) { entry in
-                        if entry.isHintOnly {
-                            Text("\(entry.right) ") + Text("（僅提示，無自動替換）").foregroundStyle(Theme.faint).font(.footnote)
-                        } else {
-                            Text("\(entry.wrong) → \(entry.right)")
+                        HStack {
+                            if entry.isHintOnly {
+                                Text(entry.right)
+                                Spacer()
+                                Text("僅提示").font(.caption).foregroundStyle(Theme.faint)
+                            } else {
+                                Text(entry.wrong).foregroundStyle(Theme.muted).strikethrough(color: Theme.faint)
+                                Image(systemName: "arrow.right").font(.caption).foregroundStyle(Theme.faint)
+                                Text(entry.right)
+                            }
                         }
                     }
                     .onDelete { offsets in
                         for i in offsets { app.removeGlossary(app.glossary[i]) }
                     }
+                } header: {
+                    Text("我的詞彙（\(app.glossary.count)）")
                 }
             }
+            .tint(Theme.accent)
             .navigationTitle("我的詞彙")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() }.fontWeight(.semibold) }
+                if !app.glossary.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) { EditButton() }
+                }
             }
         }
     }
@@ -54,6 +86,7 @@ struct GlossaryView: View {
             wrong = ""
             right = ""
             error = nil
+            focus = .right
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? "新增失敗。"
         }
