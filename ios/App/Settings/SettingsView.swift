@@ -21,10 +21,10 @@ struct SettingsView: View {
                     }
                     NavigationLink("更換金鑰") { KeySetupView() }
                     Link(destination: URL(string: "https://platform.openai.com/usage")!) {
-                        linkLabel("查看用量與費用", icon: "chart.bar")
+                        linkLabel("用量與費用", icon: "chart.bar")
                     }
                     Link(destination: URL(string: "https://platform.openai.com/settings/organization/billing/overview")!) {
-                        linkLabel("OpenAI 帳務與加值", icon: "creditcard")
+                        linkLabel("帳務與儲值", icon: "creditcard")
                     }
                     if app.hasAPIKey {
                         Button("清除金鑰", role: .destructive) { confirmClearKey = true }
@@ -32,7 +32,7 @@ struct SettingsView: View {
                 } header: {
                     Text("OpenAI API 金鑰")
                 } footer: {
-                    Text("金鑰只存在這支手機的鑰匙圈裡。")
+                    Text("金鑰僅儲存在這部 iPhone 的鑰匙圈中。")
                 }
 
                 Section {
@@ -40,18 +40,18 @@ struct SettingsView: View {
                         Text(app.models.state == .ready ? "已下載" : "尚未下載").foregroundStyle(Theme.muted)
                     }
                     if app.models.state == .ready {
-                        Button("刪除模型（約 \(String(ModelStore.approximateDownloadMB)) MB）", role: .destructive) {
+                        Button("刪除模型（約 \(ModelStore.approximateDownloadText)）", role: .destructive) {
                             confirmRemoveModels = true
                         }
                     }
                 } header: {
                     Text("辨識模型")
                 } footer: {
-                    Text("對時間：[wav2vec2 中文模型](https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-chinese-zh-cn)。斷詞與詞性：[中研院 CKIP Transformers](https://github.com/ckiplab/ckip-transformers)。兩者都在你的手機上執行。")
+                    Text("時間軸：[wav2vec2 中文模型](https://huggingface.co/jonatasgrosman/wav2vec2-large-xlsr-53-chinese-zh-cn)。斷詞與詞性：[中研院 CKIP Transformers](https://github.com/ckiplab/ckip-transformers)。兩者皆在 iPhone 上執行。")
                 }
 
                 Section {
-                    Text("影片畫面不會離開你的手機。每次做字幕時，只有聲音會用你的金鑰傳送到 OpenAI 轉成文字。對時間、斷詞、斷行、你的專案與詞彙，都只存在這支手機上，沒有帳號，也沒有我們的伺服器。")
+                    Text("影片畫面不會離開這部 iPhone。新增字幕時，只有音訊會使用你的金鑰傳送至 OpenAI 轉為文字。時間軸、斷詞、斷行、專案與詞彙都只儲存在這部 iPhone 上，不需帳號，也沒有開發者的伺服器。")
                         .font(.subheadline).foregroundStyle(Theme.muted)
                     Link(destination: URL(string: "https://openai.com/policies/privacy-policy")!) {
                         linkLabel("OpenAI 隱私權政策", icon: "hand.raised")
@@ -72,11 +72,11 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() }.fontWeight(.semibold) }
             }
-            .confirmationDialog("清除金鑰後，要做字幕時需要重新輸入。", isPresented: $confirmClearKey,
+            .confirmationDialog("清除後，新增字幕前需要重新輸入金鑰。", isPresented: $confirmClearKey,
                                 titleVisibility: .visible) {
                 Button("清除金鑰", role: .destructive) { app.clearAPIKey(); dismiss() }
             }
-            .confirmationDialog("刪除模型後，要做字幕時需要重新下載。", isPresented: $confirmRemoveModels,
+            .confirmationDialog("刪除後，新增字幕前需要重新下載模型。", isPresented: $confirmRemoveModels,
                                 titleVisibility: .visible) {
                 Button("刪除模型", role: .destructive) { app.models.remove() }
             }

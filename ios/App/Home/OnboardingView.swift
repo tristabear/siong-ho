@@ -25,9 +25,9 @@ private struct WelcomePage: View {
                         Text("上好").font(.title2.weight(.bold))
                         Text(Brand.romanized).font(.body).foregroundStyle(Theme.muted)
                     }
-                    Text("台灣華語上好的字幕工具").font(.largeTitle.weight(.bold))
+                    Text("台灣華語字幕").font(.largeTitle.weight(.bold))
                         .multilineTextAlignment(.center)
-                    Text("幫你上好字幕，精準逐字配對時間軸。")
+                    Text("每個字都有精準的時間軸。")
                         .font(.body).foregroundStyle(Theme.text.opacity(0.8))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -35,14 +35,14 @@ private struct WelcomePage: View {
                 .padding(.top, 32)
 
                 VStack(alignment: .leading, spacing: 22) {
-                    FeatureRow(icon: "waveform", title: "每個字都對好時間",
-                               text: "逐字對齊聲音，不是用整句的平均時間去切。")
-                    FeatureRow(icon: "text.word.spacing", title: "中研院 CKIP 斷詞斷行",
-                               text: "一個詞不會被切到兩行，換行停在自然的地方。")
-                    FeatureRow(icon: "lock.shield", title: "不用登入，資料留在手機",
-                               text: "專案和詞彙都存在這支手機上，沒有帳號也沒有我們的伺服器。")
-                    FeatureRow(icon: "square.and.arrow.up", title: "修改後匯出 SRT",
-                               text: "直接在手機上改字、斷段，匯出給剪輯軟體。")
+                    FeatureRow(icon: "waveform", title: "逐字時間軸",
+                               text: "每個字都對齊聲音，而非以整句平均推算。")
+                    FeatureRow(icon: "text.word.spacing", title: "CKIP 斷詞與斷行",
+                               text: "詞語不會被拆成兩行，斷行停在自然的位置。")
+                    FeatureRow(icon: "lock.shield", title: "免登入",
+                               text: "專案與詞彙只儲存在這部 iPhone 上。")
+                    FeatureRow(icon: "square.and.arrow.up", title: "匯出 SRT",
+                               text: "校對完成後匯出，在剪輯 App 中使用。")
                 }
                 .padding(.horizontal, 8)
             }
@@ -92,7 +92,7 @@ struct KeySetupView: View {
     var body: some View {
         Form {
             Section {
-                Text("上好使用 OpenAI（和 ChatGPT 同一間公司）的「語音轉文字」服務。使用你自己的通行碼（API 金鑰），費用會直接由你的 OpenAI 帳號扣款，大約一分鐘只需 0.19 台幣 ᯠ_   ̫ _ᯄ")
+                Text("上好使用 OpenAI 的語音轉文字服務。請輸入API 金鑰；費用由你的 OpenAI 帳號支付，每分鐘約 NT$0.19。")
                     .lineSpacing(3)
                     .padding(.bottom, 4)
                     .font(.subheadline).foregroundStyle(Theme.muted)
@@ -115,34 +115,34 @@ struct KeySetupView: View {
                     .tint(Theme.accent)
                 }
                 if !draft.isEmpty && !valid {
-                    Text("金鑰應該以 sk- 開頭。").font(.footnote).foregroundStyle(Theme.dangerText)
+                    Text("金鑰應以「sk-」開頭。").font(.footnote).foregroundStyle(Theme.dangerText)
                 }
             } header: {
-                Text("你的 API 金鑰")
+                Text("API 金鑰")
             } footer: {
-                Label("金鑰只存在這支手機的鑰匙圈裡，不會傳給我們，也不會同步到其他裝置。換手機時需要重新輸入。",
+                Label("金鑰僅儲存在這部 iPhone 的鑰匙圈中，不會傳送給開發者，也不會同步到其他裝置。",
                       systemImage: "lock.fill")
             }
 
-            Section("怎麼取得金鑰") {
-                Step(number: 1, text: "前往 [platform.openai.com/api-keys](https://platform.openai.com/api-keys)，用 Google、Microsoft 等帳號或電子郵件註冊。")
-                Step(number: 2, text: "新帳號會請你命名一個組織（Organization）與專案（Project），並選擇方案——選「Free」即可。")
-                Step(number: 3, text: "系統會自動建立一組金鑰並顯示出來，請**立刻**複製它（以 sk- 開頭），貼到上面。金鑰只會顯示一次。")
-                Step(number: 4, text: "之後如果額度用完，可以在 [OpenAI 的帳務頁面](https://platform.openai.com/settings/organization/billing/overview)加值。")
+            Section("取得 API 金鑰") {
+                Step(number: 1, text: "前往 [platform.openai.com/api-keys](https://platform.openai.com/api-keys)，以 Google、Microsoft 帳號或電子郵件註冊。")
+                Step(number: 2, text: "依指示建立組織（Organization）與專案（Project），方案選擇「Free」。")
+                Step(number: 3, text: "複製系統產生的金鑰（以「sk-」開頭）並貼到上方。金鑰只會顯示一次。")
+                Step(number: 4, text: "額度用完時，可在 [OpenAI 帳務頁面](https://platform.openai.com/settings/organization/billing/overview)儲值。")
                 Link(destination: URL(string: "https://platform.openai.com/api-keys")!) {
-                    Label("打開 OpenAI 金鑰頁面", systemImage: "arrow.up.right.square")
+                    Label("前往 OpenAI 金鑰頁面", systemImage: "arrow.up.right.square")
                 }
             }
 
             Section {
-                Text("按下「同意並儲存」，代表你同意：每次做字幕時，影片的**聲音**會用你的金鑰傳送到 OpenAI 轉成文字。影片畫面不會上傳，對時間和斷行都在手機上完成。詳見 [OpenAI 隱私權政策](https://openai.com/policies/privacy-policy)。")
+                Text("點選「同意並儲存」即表示你同意：每次新增字幕時，影片的音訊會使用你的金鑰傳送至 OpenAI 轉為文字。影片畫面不會上傳，時間軸與斷行皆在 iPhone 上處理。請參閱 [OpenAI 隱私權政策](https://openai.com/policies/privacy-policy)。")
                     .font(.footnote).foregroundStyle(Theme.muted)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
             }
         }
         .tint(Theme.accent)
-        .navigationTitle(isOnboarding ? "設定金鑰" : "更換金鑰")
+        .navigationTitle(isOnboarding ? "API 金鑰" : "更換金鑰")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom) {
             Button("同意並儲存") {
@@ -196,7 +196,7 @@ struct ModelCard: View {
                 if case .failed(let message) = app.models.state {
                     Notice(kind: .danger, text: Text(message))
                 }
-                Button("下載（約 \(String(ModelStore.approximateDownloadMB)) MB）") { Task { await app.models.download() } }
+                Button("下載模型（約 \(ModelStore.approximateDownloadText)）") { Task { await app.models.download() } }
                     .buttonStyle(PrimaryButtonStyle())
             case .ready:
                 EmptyView()
@@ -207,17 +207,17 @@ struct ModelCard: View {
 
     private var title: String {
         switch app.models.state {
-        case .checking, .preparing: "正在準備辨識模型…"
-        case .downloading(let f): "正在下載辨識模型・\(Int(f * 100))%"
+        case .checking, .preparing: "正在準備模型…"
+        case .downloading(let f): "正在下載模型・\(Int(f * 100))%"
         default: "下載辨識模型"
         }
     }
 
     private var detail: String {
         switch app.models.state {
-        case .downloading: "下載時請讓 app 保持開著。"
-        case .checking, .preparing: "第一次需要一點時間。"
-        default: "對時間和斷行的模型在你的手機上執行，只需要下載一次。建議連上 Wi‑Fi。"
+        case .downloading: "下載期間請保持 App 開啟。"
+        case .checking, .preparing: "首次準備需要一些時間。"
+        default: "時間軸與斷行模型在 iPhone 上執行，只需下載一次。建議使用 Wi‑Fi。"
         }
     }
 }

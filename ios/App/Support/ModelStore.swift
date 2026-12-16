@@ -32,6 +32,7 @@ final class ModelStore {
     static let manifestURL = URL(string: "https://example.invalid/siong-ho/models/v1/manifest.json")!
     static let version = 1
     static let approximateDownloadMB = 1600
+    static let approximateDownloadText = "1.6 GB"
 
     private(set) var state: State = .checking
     private(set) var bundle: ModelBundle?
@@ -70,7 +71,7 @@ final class ModelStore {
             bundle = loaded
             state = .ready
         } catch {
-            state = .failed("模型載入失敗，請重新下載。")
+            state = .failed("無法載入模型。請重新下載。")
         }
     }
 
@@ -105,7 +106,7 @@ final class ModelStore {
         } catch is CancellationError {
             state = .missing
         } catch {
-            state = .failed("下載模型失敗，請確認網路後再試一次。")
+            state = .failed("無法下載模型。請檢查網路連線後再試一次。")
         }
     }
 

@@ -17,10 +17,10 @@ struct EditorView: View {
                 settings
 
                 if untimed > 0 {
-                    Notice(text: Text("有 **\(untimed)** 段字幕在編輯後已沒有原始時間軸，匯出時會沿用前後字幕的時間，並在下方標示為 *推估*。"))
+                    Notice(text: Text("\(untimed) 段字幕在編輯後失去原始時間軸，匯出時會依前後字幕推估，並標示為「推估」。"))
                 }
                 if !misaligned.isEmpty {
-                    Notice(text: Text("有 **\(misaligned.count)** 段字幕在自動對齊時可能被壓縮到不合理的時間內，建議對照影片確認。"))
+                    Notice(text: Text("\(misaligned.count) 段字幕的時間可能被壓縮，建議對照影片確認。"))
                 }
 
                 ForEach(Array(model.doc.enumerated()), id: \.element.id) { index, block in
@@ -45,7 +45,7 @@ struct EditorView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { showHelp = true } label: { Image(systemName: "questionmark.circle") }
-                    .accessibilityLabel("編輯說明")
+                    .accessibilityLabel("編輯方式")
                 Menu {
                     ShareLink(item: SRTExport(doc: model.doc, name: model.exportBaseName),
                               preview: SharePreview("\(model.exportBaseName).srt")) {
@@ -82,7 +82,7 @@ struct EditorView: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("每行最多 \(model.maxChars) 字").font(.subheadline.weight(.semibold))
-                Text("\(model.doc.count) 段字幕" + (model.overLimitCount > 0 ? "・\(model.overLimitCount) 行超過" : ""))
+                Text("\(model.doc.count) 段字幕" + (model.overLimitCount > 0 ? "・\(model.overLimitCount) 行超過上限" : ""))
                     .font(.caption).foregroundStyle(model.overLimitCount > 0 ? Theme.dangerText : Theme.muted)
             }
             Spacer()
@@ -102,16 +102,16 @@ private struct EditorHelp: View {
     var body: some View {
         NavigationStack {
             List {
-                tip("return", "換行", "在一行中間按 **換行**，會在同一段裡換成兩行。")
-                tip("arrow.turn.down.left", "分成兩段", "兩行之間的 **分成兩段**，可以把一段字幕拆成兩段。")
-                tip("delete.left", "併回上一行", "在一行開頭按 **刪除鍵**，會併回上一行。")
-                tip("play.fill", "聽這一段", "按時間旁的播放鍵，聽這段字幕的聲音。")
-                tip("clock", "時間不會重算", "這些修改都沿用原本的時間軸。新打的字沒有時間，會用虛線標出，匯出時由前後的字推估。")
+                tip("return", "換行", "在行中按「換行」，將此段分成兩行。")
+                tip("arrow.turn.down.left", "分成兩段", "點選兩行之間的「分成兩段」，將一段字幕拆成兩段。")
+                tip("delete.left", "合併至上一行", "在行首按「刪除鍵」，與上一行合併。")
+                tip("play.fill", "播放此段", "點選時間旁的播放按鈕，播放此段音訊。")
+                tip("clock", "時間軸不會重新計算", "以上編輯都沿用原本的時間軸。新輸入的文字沒有時間，以虛線標示，匯出時依前後文字推估。")
             }
-            .navigationTitle("怎麼編輯")
+            .navigationTitle("編輯方式")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("好") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } }
             }
         }
         .presentationDetents([.medium, .large])
@@ -140,7 +140,7 @@ struct BlockCardView: View {
         VStack(alignment: .leading, spacing: 6) {
             header
             if maybeMisaligned {
-                Label("這段在對齊時，音訊被壓縮，可能時間會跑掉一點點 /ᐠ._. ྀིマ", systemImage: "exclamationmark.triangle.fill")
+                Label("此段時間可能被壓縮，請對照影片確認。", systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote).foregroundStyle(Theme.warnText)
             }
             ForEach(Array(block.lines.enumerated()), id: \.element.id) { lineIndex, line in
@@ -196,7 +196,7 @@ struct BlockCardView: View {
                     .background(playing ? Theme.brand : Theme.sunken, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(playing ? "停止播放" : "播放這段字幕")
+                .accessibilityLabel(playing ? "停止播放" : "播放此段")
             } else {
                 Text("\(Timing.clock(timing.start)) – \(Timing.clock(timing.end))")
                     .font(.caption.monospacedDigit()).foregroundStyle(Theme.muted)
@@ -208,9 +208,9 @@ struct BlockCardView: View {
             Spacer()
             Menu {
                 if index > 0 {
-                    Button { model.mergeUp(index) } label: { Label("併入上段", systemImage: "arrow.up.to.line") }
+                    Button { model.mergeUp(index) } label: { Label("與上一段合併", systemImage: "arrow.up.to.line") }
                 }
-                Button(role: .destructive) { model.deleteBlock(index) } label: { Label("刪除這段", systemImage: "trash") }
+                Button(role: .destructive) { model.deleteBlock(index) } label: { Label("刪除此段", systemImage: "trash") }
             } label: {
                 Image(systemName: "ellipsis").font(.body.weight(.semibold)).foregroundStyle(Theme.muted)
                     .frame(width: 36, height: 28).contentShape(Rectangle())

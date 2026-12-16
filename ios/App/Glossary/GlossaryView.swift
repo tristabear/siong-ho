@@ -40,12 +40,12 @@ struct GlossaryView: View {
                 } header: {
                     Text("新增")
                 } footer: {
-                    Text("詞彙會提示 OpenAI 寫對專有名詞。填了常見錯字的話，逐字稿裡的錯字也會自動換成正確寫法。")
+                    Text("詞彙可協助 OpenAI 寫對專有名詞。若填入常見錯字，逐字稿中的錯字會自動更正。")
                 }
 
                 Section {
                     if app.glossary.isEmpty {
-                        Text("還沒有詞彙。人名、地名、機關或品牌名稱都很適合加進來。")
+                        Text("沒有詞彙。可加入人名、地名、機關或品牌名稱。")
                             .font(.subheadline).foregroundStyle(Theme.muted)
                     }
                     ForEach(app.glossary) { entry in
@@ -88,7 +88,7 @@ struct GlossaryView: View {
             error = nil
             focus = .right
         } catch {
-            self.error = (error as? LocalizedError)?.errorDescription ?? "新增失敗。"
+            self.error = (error as? LocalizedError)?.errorDescription ?? "無法新增詞彙。"
         }
     }
 }

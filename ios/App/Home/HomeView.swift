@@ -52,11 +52,11 @@ struct HomeView: View {
                             projectRow(project)
                         }
                     } header: {
-                        Text("我的專案")
+                        Text("專案")
                     }
                     Section {
                         NavigationLink { GuideView() } label: {
-                            Label("怎麼運作與費用", systemImage: "book")
+                            Label("使用說明", systemImage: "book")
                         }
                     }
                 }
@@ -105,7 +105,7 @@ struct HomeView: View {
                                 titleVisibility: .visible) {
                 Button("刪除專案", role: .destructive) { if let p = deleting { withAnimation { app.delete(p) } } }
             } message: {
-                Text("字幕和聲音都會從這支手機刪除，無法復原。")
+                Text("此專案的字幕與音訊將從這部 iPhone 刪除，且無法復原。")
             }
         }
     }
@@ -147,7 +147,7 @@ struct HomeView: View {
 
     private var newButton: some View {
         Menu {
-            Button { showPhotos = true } label: { Label("從相簿選影片", systemImage: "photo.on.rectangle") }
+            Button { showPhotos = true } label: { Label("從照片選擇", systemImage: "photo.on.rectangle") }
             Button { showFiles = true } label: { Label("從檔案選擇", systemImage: "folder") }
         } label: {
             HStack(spacing: 8) {
@@ -156,7 +156,7 @@ struct HomeView: View {
                     Text("正在讀取影片…")
                 } else {
                     Image(systemName: "plus")
-                    Text("做新的字幕")
+                    Text("新增字幕")
                 }
             }
             .font(.body.weight(.semibold))
@@ -187,7 +187,7 @@ struct HomeView: View {
                 guard let movie = try await item.loadTransferable(type: PickedMovie.self) else { return }
                 app.process(video: movie.url, fileName: movie.name)
             } catch {
-                app.error = "無法讀取這支影片。"
+                app.error = "無法讀取這部影片。"
             }
         }
     }
@@ -200,7 +200,7 @@ struct HomeView: View {
             try FileManager.default.copyItem(at: url, to: copy)
             app.process(video: copy, fileName: url.lastPathComponent)
         } catch {
-            app.error = "無法讀取這個檔案。"
+            app.error = "無法讀取此檔案。"
         }
     }
 }
@@ -212,7 +212,7 @@ private struct SearchWhenMany: ViewModifier {
 
     func body(content: Content) -> some View {
         if enabled {
-            content.searchable(text: $query, prompt: "搜尋專案")
+            content.searchable(text: $query, prompt: "搜尋")
         } else {
             content
         }

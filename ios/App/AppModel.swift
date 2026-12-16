@@ -151,8 +151,8 @@ final class AppModel {
     static func message(for error: Error) -> String? {
         if error is CancellationError { return nil }
         if let e = error as? LocalizedError, let text = e.errorDescription { return text }
-        if case ChunkerError.segmentationMismatch = error { return "斷詞結果和原文對不起來，請再試一次。" }
-        return "處理時發生錯誤，請再試一次。"
+        if case ChunkerError.segmentationMismatch = error { return "斷詞結果與原文不符。請再試一次。" }
+        return "處理時發生錯誤。請再試一次。"
     }
 
     // MARK: projects

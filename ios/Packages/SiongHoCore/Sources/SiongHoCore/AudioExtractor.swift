@@ -8,9 +8,9 @@ public enum AudioError: LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .noAudioTrack: return "這支影片沒有聲音軌。"
-        case .readFailed: return "無法讀取影片的聲音，請換一支影片試試。"
-        case .empty: return "影片的聲音是空的。"
+        case .noAudioTrack: return "這部影片沒有音軌。"
+        case .readFailed: return "無法讀取影片的音訊。"
+        case .empty: return "影片沒有音訊內容。"
         }
     }
 }

@@ -32,7 +32,7 @@ struct ProcessingView: View {
                             .frame(width: 112, height: 112)
                             .padding(.top, 40)
 
-                            Text("正在做字幕").font(.title2.weight(.bold))
+                            Text("正在新增字幕").font(.title2.weight(.bold))
                             Text(run.fileName).font(.subheadline).foregroundStyle(Theme.muted).lineLimit(1)
                             TimelineView(.periodic(from: run.startedAt, by: 1)) { context in
                                 let s = Int(context.date.timeIntervalSince(run.startedAt))
@@ -48,7 +48,7 @@ struct ProcessingView: View {
                             }
                         }
 
-                        Label("處理時請讓 app 保持在畫面上，切到別的 app 可能會讓處理中斷。", systemImage: "iphone")
+                        Label("處理期間請讓 App 保持在前景，切換到其他 App 可能會中斷處理。", systemImage: "iphone")
                             .font(.footnote).foregroundStyle(Theme.muted)
                     }
                     .padding(.horizontal, 20)
@@ -60,7 +60,7 @@ struct ProcessingView: View {
                 .padding(.vertical, 8)
         }
         .background(Theme.canvas)
-        .confirmationDialog("要取消這次處理嗎？", isPresented: $confirmCancel, titleVisibility: .visible) {
+        .confirmationDialog("要取消處理嗎？", isPresented: $confirmCancel, titleVisibility: .visible) {
             Button("取消處理", role: .destructive) { app.cancelRun() }
             Button("繼續處理", role: .cancel) {}
         }
@@ -96,7 +96,7 @@ struct ProcessingView: View {
                         .foregroundStyle(order <= current ? Theme.text : Theme.faint)
                     Spacer()
                     if step == .align && order == current {
-                        Text("這一步最久").font(.caption).foregroundStyle(Theme.muted)
+                        Text("需時最長").font(.caption).foregroundStyle(Theme.muted)
                     }
                 }
                 if order == current, let fraction {

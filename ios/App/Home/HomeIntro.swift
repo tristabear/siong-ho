@@ -20,10 +20,10 @@ struct HomeHero: View {
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text("台灣華語上好的字幕工具")
+                Text("台灣華語字幕")
                     .font(.title.weight(.bold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("幫你上好字幕，精準逐字配對時間軸。")
+                Text("每個字都有精準的時間軸。")
                     .font(.body)
                     .foregroundStyle(Theme.text.opacity(0.8))
             }
@@ -33,16 +33,16 @@ struct HomeHero: View {
     }
 }
 
-/// The guide from the web landing page, as list sections: 怎麼運作 (caption
+/// The guide from the web landing page, as list sections: 使用方式 (caption
 /// last, then four steps) and the three facts about recognition, line
 /// length and cost. Shown in full on the home screen until the first
 /// project exists, then on its own page.
 struct GuideSections: View {
     static let steps = [
-        "影片剪輯完成之後再上傳",
-        "生成逐字稿",
-        "手機編輯校對、分段換行",
-        "匯出標準 SRT 字幕檔，在「有影」用「匯入字幕檔」調整樣式",
+        "完成影片剪輯",
+        "新增字幕，產生逐字稿",
+        "校對文字，調整斷行與分段",
+        "匯出 SRT 檔，在「有影」以「匯入字幕檔」調整樣式",
     ]
 
     var body: some View {
@@ -56,15 +56,15 @@ struct GuideSections: View {
                 .padding(.vertical, 4)
             }
         } header: {
-            Text("怎麼運作")
+            Text("使用方式")
         } footer: {
-            Text("建議把「上字幕」排在剪輯的最後一步，時間軸會對應到最後成果，避免剪輯內容後，字幕跟著跑掉。")
+            Text("建議在剪輯完成後再新增字幕。剪輯若有變動，時間軸會對不上。")
         }
 
-        Section("說明") {
-            fact("辨識與校正", "OpenAI 的 GPT Transcribe 模型負責語音轉文字，並特別針對台灣用語修正；斷詞則交由中研院 CKIP 系統校正。")
-            fact("編輯預設", "工具建議每行最多 6 個字，避免字幕一次塞太多字，只會紅字提醒、不會強制，字數上限標準也可以自行調整。")
-            fact("費用", "不需要伺服器，對時間和斷行都在手機上完成；OpenAI 的辨識費用由使用者自行負擔（自備金鑰），一分鐘的音檔大約是 0.19 台幣 ฅ^•ﻌ•^ฅ")
+        Section("關於") {
+            fact("辨識與校正", "語音由 OpenAI GPT Transcribe 轉為文字，並針對台灣用語修正；斷詞由中研院 CKIP 處理。")
+            fact("每行字數", "建議每行最多 6 個字。超過時以紅字提示，但不會強制；上限可自行調整。")
+            fact("費用", "時間軸與斷行都在 iPhone 上完成，不需伺服器。轉文字使用你自己的 OpenAI API 金鑰，每分鐘約 NT$0.19。")
         }
     }
 
@@ -83,7 +83,7 @@ struct GuideView: View {
     var body: some View {
         List { GuideSections() }
             .listStyle(.insetGrouped)
-            .navigationTitle("怎麼運作")
+            .navigationTitle("使用說明")
             .navigationBarTitleDisplayMode(.inline)
     }
 }

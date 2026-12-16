@@ -138,8 +138,8 @@ public final class GlossaryStore: @unchecked Sendable {
         case emptyRight, duplicate
         public var errorDescription: String? {
             switch self {
-            case .emptyRight: return "請輸入正確字詞。"
-            case .duplicate: return "這個字詞已經存在。"
+            case .emptyRight: return "請輸入正確寫法。"
+            case .duplicate: return "此詞彙已存在。"
             }
         }
     }

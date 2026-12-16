@@ -29,7 +29,7 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>上好需要讀取你選的影片，才能做字幕。影片不會被上傳，只有聲音會送到 OpenAI 轉成文字。</string>
+	<string>上好需要讀取你選擇的影片以新增字幕。影片不會上傳，只有音訊會傳送至 OpenAI 轉為文字。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

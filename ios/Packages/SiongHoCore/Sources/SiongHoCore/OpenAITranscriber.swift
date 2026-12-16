@@ -11,13 +11,13 @@ public enum TranscriptionError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .invalidKey: return "OpenAI API 金鑰無效，請到設定重新輸入。"
-        case .quotaExceeded: return "OpenAI 帳號的額度用完了，請到 OpenAI 帳務頁面加值。"
-        case .rateLimited: return "OpenAI 目前太忙，請稍等一下再試。"
-        case .fileTooLarge: return "影片太長了，聲音檔超過 OpenAI 的 25 MB 上限。請剪短一點再試。"
-        case .server(let code, _): return "OpenAI 回傳錯誤（\(code)），請稍後再試。"
-        case .network: return "連不上 OpenAI，請檢查網路連線。"
-        case .badResponse: return "OpenAI 的回應無法讀取，請稍後再試。"
+        case .invalidKey: return "API 金鑰無效。請在「設定」中重新輸入。"
+        case .quotaExceeded: return "OpenAI 帳號額度已用完。請至 OpenAI 帳務頁面儲值。"
+        case .rateLimited: return "OpenAI 暫時無法處理，請稍後再試。"
+        case .fileTooLarge: return "影片過長，音訊超過 OpenAI 的 25 MB 上限。"
+        case .server(let code, _): return "OpenAI 發生錯誤（\(code)）。請稍後再試。"
+        case .network: return "無法連線至 OpenAI。請檢查網路連線。"
+        case .badResponse: return "無法讀取 OpenAI 的回應。請稍後再試。"
         }
     }
 }

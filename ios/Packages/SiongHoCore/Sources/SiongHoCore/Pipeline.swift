@@ -6,11 +6,11 @@ public enum PipelineStage: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .audio: return "擷取聲音"
+        case .audio: return "擷取音訊"
         case .transcribe: return "語音轉文字"
-        case .align: return "對齊每個字的時間"
+        case .align: return "對齊時間軸"
         case .glossary: return "套用詞彙"
-        case .chunk: return "斷行分段"
+        case .chunk: return "斷行與分段"
         case .done: return "完成"
         }
     }
