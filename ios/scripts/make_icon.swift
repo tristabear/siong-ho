@@ -1,7 +1,7 @@
-// Draws the 1024 px app icon in the style of 有影 (uiann): a bold geometric
-// monogram on near-black, mustard yellow and cream, split by one diagonal cut.
-// Here the monogram is 上: the yellow upright, a play mark as its short
-// stroke, and a long base whose cream half reads as a caption bar.
+// Draws the 1024 px app icon: 上 built from an editing timeline. The upright is
+// a yellow playhead, and the two horizontal strokes are caption lines: a short
+// one above a long one, which is also how the oldest forms of 上 were written.
+// Dark background and mango yellow, in the style of 有影 (uiann).
 // Usage: swift ios/scripts/make_icon.swift <output.png>
 import AppKit
 
@@ -29,64 +29,31 @@ let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
                           locations: [0, 0.45, 1])!
 ctx.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size, y: size), options: [])
 
-// Shift the whole mark so it sits optically centred.
-ctx.translateBy(x: 0, y: 30)
-
-let stroke: CGFloat = 128
-let corner: CGFloat = 30
-let fillet: CGFloat = 44
-
-// The upright and the base of 上.
-let upright = CGRect(x: 370, y: 196, width: stroke, height: 576)
-let base = CGRect(x: 196, y: 644, width: 632, height: stroke)
-var glyph = CGPath(roundedRect: upright, cornerWidth: corner, cornerHeight: corner, transform: nil)
-    .union(CGPath(roundedRect: base, cornerWidth: corner, cornerHeight: corner, transform: nil))
-// Rounded inside corners where the upright meets the base.
-for (cornerX, outward) in [(upright.minX, -1.0), (upright.maxX, 1.0)] as [(CGFloat, CGFloat)] {
-    let x0 = outward < 0 ? cornerX - fillet : cornerX
-    let square = CGPath(rect: CGRect(x: x0, y: base.minY - fillet, width: fillet, height: fillet), transform: nil)
-    let circleCenter = CGPoint(x: cornerX + outward * fillet, y: base.minY - fillet)
-    let circle = CGPath(ellipseIn: CGRect(x: circleCenter.x - fillet, y: circleCenter.y - fillet,
-                                          width: fillet * 2, height: fillet * 2), transform: nil)
-    glyph = glyph.union(square.subtracting(circle))
+func pill(_ rect: CGRect, _ color: CGColor) {
+    let r = min(rect.width, rect.height) / 2
+    ctx.setFillColor(color)
+    ctx.addPath(CGPath(roundedRect: rect, cornerWidth: r, cornerHeight: r, transform: nil))
+    ctx.fillPath()
 }
 
-// One diagonal cut through the base, slanting like 有影's.
-let cutTop = CGPoint(x: 612, y: base.minY), cutBottom = CGPoint(x: 556, y: base.maxY)
-let slope = (cutBottom.x - cutTop.x) / (cutBottom.y - cutTop.y)
-func cutX(_ y: CGFloat, offset: CGFloat) -> CGFloat { cutTop.x + slope * (y - cutTop.y) + offset }
-let gap: CGFloat = 15  // half the gap width
-func halfPlane(left: Bool) -> CGPath {
-    let p = CGMutablePath()
-    let edge = left ? -gap : gap
-    let far: CGFloat = left ? -200 : size + 200
-    p.move(to: CGPoint(x: cutX(-200, offset: edge), y: -200))
-    p.addLine(to: CGPoint(x: cutX(size + 200, offset: edge), y: size + 200))
-    p.addLine(to: CGPoint(x: far, y: size + 200))
-    p.addLine(to: CGPoint(x: far, y: -200))
-    p.closeSubpath()
-    return p
-}
+// The mark spans y 180...780; shift it so it sits optically centred.
+ctx.translateBy(x: 0, y: 34)
 
-ctx.setFillColor(yellow)
-ctx.addPath(glyph.intersection(halfPlane(left: true)))
-ctx.fillPath()
-ctx.setFillColor(cream)
-ctx.addPath(glyph.intersection(halfPlane(left: false)))
-ctx.fillPath()
+let barHeight: CGFloat = 100
+let base = CGRect(x: 150, y: 680, width: 724, height: barHeight)   // long caption: the base of 上
+let short = CGRect(x: 474, y: 432, width: 270, height: barHeight)  // short caption: the short stroke
+let playheadX: CGFloat = 412, playheadWidth: CGFloat = 50
+let headCenterY: CGFloat = 250, headRadius: CGFloat = 70
 
-// Play mark as the short stroke of 上, with softened corners.
-let play = CGMutablePath()
-play.move(to: CGPoint(x: 566, y: 336))
-play.addLine(to: CGPoint(x: 566, y: 500))
-play.addLine(to: CGPoint(x: 708, y: 418))
-play.closeSubpath()
+pill(base, cream)
+pill(short, cream)
+// The playhead runs over the long caption and ends flush with its bottom edge.
+pill(CGRect(x: playheadX - playheadWidth / 2, y: headCenterY, width: playheadWidth,
+            height: base.maxY - headCenterY), yellow)
 ctx.setFillColor(yellow)
-ctx.setStrokeColor(yellow)
-ctx.setLineWidth(26)
-ctx.setLineJoin(.round)
-ctx.addPath(play)
-ctx.drawPath(using: .fillStroke)
+ctx.addEllipse(in: CGRect(x: playheadX - headRadius, y: headCenterY - headRadius,
+                          width: headRadius * 2, height: headRadius * 2))
+ctx.fillPath()
 
 let image = ctx.makeImage()!
 let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: out) as CFURL, "public.png" as CFString, 1, nil)!
