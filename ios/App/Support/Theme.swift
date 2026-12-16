@@ -20,6 +20,8 @@ enum Theme {
     static let surface = Color(rgb(0x17191C))
     static let sunken = Color(rgb(0x22252A))
     static let hairline = Color(rgb(0x2E3238))
+    /// Card outlines: 有影's borderStrong, visible on the charcoal.
+    static let border = Color(rgb(0x3A3F46))
     static let text = Color(uiText)
     static let muted = Color(rgb(0xA3A7AE))
     static let faint = Color(rgb(0x8C9199))
@@ -52,6 +54,8 @@ struct Card<Content: View>: View {
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                .strokeBorder(Theme.border, lineWidth: 1))
     }
 }
 

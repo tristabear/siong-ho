@@ -109,6 +109,8 @@ struct EditorView: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+            .strokeBorder(Theme.border, lineWidth: 1))
     }
 }
 
@@ -190,17 +192,19 @@ struct BlockCardView: View {
         .padding(.vertical, 12)
         .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .overlay {
-            if maybeMisaligned {
-                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).stroke(Theme.warnText.opacity(0.5), lineWidth: 1)
-            }
+            // An outline like 有影's cards, so each caption reads as its
+            // own card on the dark background; amber when its timing may
+            // be off.
+            RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous)
+                .strokeBorder(maybeMisaligned ? Theme.warnText.opacity(0.6) : Theme.border, lineWidth: 1)
         }
     }
 
     private var header: some View {
         HStack(spacing: 8) {
             Text(String(format: "%02d", index + 1))
-                .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(Theme.muted)
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(Theme.accent)
             if model.hasAudio {
                 let playing = model.playingBlockID == block.id
                 Button { model.togglePlay(blockID: block.id, start: timing.start, end: timing.end) } label: {
