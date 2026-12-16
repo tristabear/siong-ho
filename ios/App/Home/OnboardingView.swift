@@ -25,9 +25,9 @@ private struct WelcomePage: View {
                         Text("上好").font(.title2.weight(.bold))
                         Text(Brand.romanized).font(.body).foregroundStyle(Theme.muted)
                     }
-                    Text("上好的工具，上好台灣華語字幕").font(.largeTitle.weight(.bold))
+                    Text("上好的字幕工具").font(.largeTitle.weight(.bold))
                         .multilineTextAlignment(.center)
-                    Text("幫你上好字幕，精準逐字配對時間軸。")
+                    Text("幫你精準上好台灣華語字幕")
                         .font(.body).foregroundStyle(Theme.text.opacity(0.8))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)

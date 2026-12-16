@@ -20,10 +20,10 @@ struct HomeHero: View {
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text("上好的工具，上好台灣華語字幕")
+                Text("上好的字幕工具")
                     .font(.title.weight(.bold))
                     .fixedSize(horizontal: false, vertical: true)
-                Text("幫你上好字幕，精準逐字配對時間軸。")
+                Text("幫你精準上好台灣華語字幕")
                     .font(.body)
                     .foregroundStyle(Theme.text.opacity(0.8))
             }
