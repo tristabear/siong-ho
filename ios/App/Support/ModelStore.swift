@@ -63,6 +63,12 @@ final class ModelStore {
     /// SIONGHO_CKIP_UNITS / SIONGHO_ALIGN_UNITS (cpu, gpu, ane, all).
     nonisolated static func computeUnits() -> (ckip: MLComputeUnits, align: MLComputeUnits) {
         var ckip: MLComputeUnits = .cpuOnly, align: MLComputeUnits = .cpuOnly
+        #if targetEnvironment(simulator)
+        // The simulator's CPU path garbles the fp16 CKIP models: lines come
+        // out missing characters and split mid-word. Its GPU path matches
+        // the reference, as the CPU does on a real iPhone.
+        ckip = .cpuAndGPU
+        #endif
         #if DEBUG
         func parse(_ name: String) -> MLComputeUnits? {
             switch ProcessInfo.processInfo.environment[name] {
