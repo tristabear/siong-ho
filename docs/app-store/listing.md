@@ -9,7 +9,10 @@ Apple's limits: name and subtitle 30 characters, promotional text 170, descripti
 ## Before you submit
 
 1. **Try the TestFlight build** on your iPhone: onboarding, model download, one video end to end, export to 有影.
-2. **Screenshots**, 6.9" (1320 × 2868), 3 to 6 of them: welcome, home, processing, editor, glossary, export. They can be taken in the iPhone 17 Pro Max simulator and flattened (Apple refuses an alpha channel).
+2. **Screenshots, preview and store art: done.**
+   - Screenshots: `docs/app-store/screenshots/zh-Hant/`, six at 1320 × 2868 for the 6.9" box (welcome, editor, processing, home, glossary, guide). `medium-6.3/` holds the same six at 1206 × 2622 for the 6.3" box. Taken in the iPhone 17 Pro Max simulator with the demo projects (Meijia voice, real on-device timing and line breaks), flattened with `ios/scripts/flatten_png.swift`.
+   - App preview: `docs/app-store/preview/app-preview-6.9.mp4`, 28.5 s, 886 × 1920, 30 fps, silent stereo track. Processing is sped up; the rest is real time. Upload it in the 6.9" box above the screenshots.
+   - Header and Search Results images (optional, iOS 27 and later): `docs/app-store/creative/zh-Hant/header.png` (3840 × 1646) and `search-results.png` (3840 × 2560), made by `ios/scripts/build_store_art.py`. In App Store Connect: Product Page Information → Header and Search Results.
 3. **Support and privacy pages.** Two pages, e.g. a Google Site like 有影's: `…/siong-ho/home` and `…/siong-ho/privacy`. Privacy text is drafted below.
 4. **A key for App Review.** Reviewers can't use the app without an OpenAI key, and Apple rejects apps it can't fully test (guideline 2.1). On platform.openai.com make a separate project, e.g. "App Review", with a monthly budget of about US$5, create a key in it, and paste it into the review notes yourself. Delete it after approval.
 5. **A sample video for App Review.** A short clip with Mandarin speech, linked in the notes so the reviewer can save it to Photos or Files. The text-to-speech clip used in testing (`tools/parity`) works and has no rights issues.
