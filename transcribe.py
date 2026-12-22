@@ -65,11 +65,9 @@ MANUAL_PROMPT_TERMS: list[str] = []
 
 # How many glossary terms may be injected into the transcription prompt.
 #
-# This is deliberately much smaller than the glossary itself. The glossary is
-# now shared terms PLUS a logged-in user's personal terms (up to 100 of them —
-# see MAX_ENTRIES_PER_USER in editor/app/api/glossary/route.ts), and
-# transcription models have a small prompt budget and do not reliably retain a
-# long prompt end-to-end. An unbounded term list can therefore push the
+# This is deliberately much smaller than the glossary itself, which can hold
+# many more terms than this. Transcription models have a small prompt budget
+# and do not reliably retain a long prompt end-to-end. An unbounded term list can therefore push the
 # TAIWAN_BIAS_PREAMBLE out of the model's effective window, which would silently
 # break DECISIONS.md #1 (Taiwan usage, non-negotiable).
 #
@@ -162,7 +160,7 @@ def release_align_model() -> None:
     - the two together were observed pushing the pipeline VM over its
     memory limit and getting OOM-killed mid-job. Caching the align model
     only pays off if something also frees it once the align stage is done,
-    so service/jobs.py calls this before moving on to the chunk stage."""
+    so a long-running caller should call this before the chunk stage."""
     _align_model_cache.clear()
 
 
@@ -185,9 +183,8 @@ def transcribe_text(
 # and the wav2vec2 model's self-attention memory scales with that
 # segment's audio length - passing a whole multi-minute video as a single
 # segment pushed the pipeline VM's RSS from ~400MB to over 4GB and got it
-# OOM-killed (see service/jobs.py's peak-RSS logging, which is what caught
-# this). Splitting into segments this long or shorter keeps each forward
-# pass's memory roughly constant regardless of video length. A local
+# OOM-killed on the web app's server. Splitting into segments this long or
+# shorter keeps each forward pass's memory roughly constant regardless of video length. A local
 # benchmark with SDPA attention (see get_align_model()) measured ~3.6GB
 # for a worst-case 45s-plus-overlap segment (below) on the pipeline VM's
 # 2 vCPUs - comfortably under its 4GB ceiling.

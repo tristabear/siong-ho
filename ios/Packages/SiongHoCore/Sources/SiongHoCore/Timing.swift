@@ -1,6 +1,6 @@
 import Foundation
 
-/// Port of editor/lib/timing.ts. A caption's start/end are read off the
+/// Port of the web editor's timing.ts. A caption's start/end are read off the
 /// first and last characters in it that carry source timing - nothing is
 /// averaged or stretched. A caption with no timed characters left is
 /// reported as `derived` and only borrows a span from its neighbours at

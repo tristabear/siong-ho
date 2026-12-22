@@ -34,7 +34,7 @@ public protocol Transcribing: Sendable {
 
 extension OpenAITranscriber: Transcribing {}
 
-/// service/jobs.py's _run(), on the phone: extract audio, transcribe with
+/// The whole pipeline, on the phone: extract audio, transcribe with
 /// OpenAI, align, apply the glossary, chunk into captions.
 public struct Pipeline {
     public let models: ModelBundle

@@ -113,8 +113,8 @@ def _get_pos_driver() -> CkipPosTagger:
 
 def release_drivers() -> None:
     """Drop the cached CKIP word-segmentation/POS-tagging models, mirroring
-    transcribe.py's release_align_model(). service/jobs.py calls this after
-    the chunk stage so these models and the next job's WhisperX align model
+    transcribe.py's release_align_model(). A long-running caller
+    should call this after the chunk stage so these models and the next job's WhisperX align model
     are never resident together - see release_align_model()'s docstring."""
     global _ws_driver, _pos_driver
     _ws_driver = None

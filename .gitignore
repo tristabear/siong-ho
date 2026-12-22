@@ -10,7 +10,7 @@ transcript.json
 elements.json
 *_audio.mp3
 
-# local git worktrees (superpowers subagent-driven-development)
+# local git worktrees
 .worktrees/
 
 # iOS port

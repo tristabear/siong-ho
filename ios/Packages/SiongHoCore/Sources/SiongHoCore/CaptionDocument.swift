@@ -1,6 +1,6 @@
 import Foundation
 
-/// Port of editor/lib/tokens.ts and editor/lib/document.ts.
+/// Port of the original web editor's tokens.ts and document.ts.
 ///
 /// The atomic unit is one character carrying the timestamp alignment gave
 /// it. Timestamps are source data (DECISIONS.md #3): every operation here

@@ -1,7 +1,7 @@
 import XCTest
 @testable import SiongHoCore
 
-/// Ported from editor/lib/logic.test.ts: the web editor's
+/// Ported from logic.test.ts: the web editor's
 /// timing-preservation rules, which the app must keep.
 final class EditorTests: XCTestCase {
     func timed(_ text: String, from: Double = 0, step: Double = 0.1) -> [CharTiming] {

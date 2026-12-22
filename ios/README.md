@@ -1,7 +1,7 @@
 # 上好 for iPhone
 
-The caption tool as an iPhone app: pick a video, get Traditional Chinese
-captions with per-character timing, edit them, export SRT. Everything but
+Pick a video, get Traditional Chinese captions with per-character timing,
+edit them, export SRT. Everything but
 transcription runs on the phone; transcription uses the user's own OpenAI
 key, sent straight from the phone. No login, no server. See
 [DECISIONS.md](../DECISIONS.md) #9.
@@ -33,9 +33,14 @@ reports every difference. On the test recordings the full-precision
 alignment model matched to the millisecond and both CKIP models matched
 exactly in 16-bit.
 
-The app downloads the models once after install (about 1.6 GB); see
-`App/Support/ModelStore.swift`. **Where they are hosted is not decided
-yet** - `ModelStore.manifestURL` is a placeholder.
+The app downloads the models once after install (about 1.6 GB) from
+[huggingface.co/tristabear/siong-ho](https://huggingface.co/tristabear/siong-ho);
+see `App/Support/ModelStore.swift`. `v1/manifest.json` there lists every file
+with its SHA-256, and the model card credits the original models and carries
+their licences (GPL-3.0 for CKIP, Apache-2.0 for the alignment model).
+
+On an iPhone the models run on the CPU: the GPU stalled on alignment and the
+Neural Engine got the app killed.
 
 ## Tests
 
@@ -59,15 +64,6 @@ SIMCTL_CHILD_SIONGHO_TEST_VIDEO=$PWD/tools/parity/fixtures/tts_meijia.wav \
 SIMCTL_CHILD_SIONGHO_TEST_TRANSCRIPT=$PWD/tools/parity/fixtures/tts_script.txt \
 xcrun simctl launch booted app.siongho.captions
 ```
-
-## Models
-
-The app downloads its models from
-[huggingface.co/tristabear/siong-ho](https://huggingface.co/tristabear/siong-ho)
-(`v1/manifest.json` lists every file with its SHA-256). The model card
-credits the original models and carries their licences (GPL-3.0 for CKIP,
-Apache-2.0 for the alignment model). Both run on the CPU: on an iPhone the
-GPU stalled on alignment and the Neural Engine got the app killed.
 
 ## Testing on an iPhone
 

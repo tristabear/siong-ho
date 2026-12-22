@@ -4,7 +4,7 @@ original PyTorch one?
     venv311/bin/python tools/parity/compare.py <audio.wav> <text.txt> [--precision fp32|fp16]
 
 Runs the repo's own transcribe.align_words() and chunker.chunk_transcript()
-twice on the same audio and text - once exactly as the hosted pipeline
+twice on the same audio and text - once exactly as the Python pipeline
 does, once with only the model objects swapped for the Core ML conversions
 - and reports every difference. All the surrounding logic (chunking, the
 trellis search, CKIP's windowing and decoding) is the original code both

@@ -1,8 +1,0 @@
-venv/
-venv311/
-__pycache__/
-*.pyc
-node_modules/
-editor/
-.git/
-docs/
