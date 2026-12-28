@@ -60,7 +60,7 @@ TAIWAN_BIAS_PREAMBLE = (
 # TODO: paste your own glossary/proper-noun terms here (people, places,
 # organizations, brand names) to bias transcription even before they're
 # added to glossary.json, e.g.:
-# MANUAL_PROMPT_TERMS = ["蔣萬安", "李四川", "都發局"]
+# MANUAL_PROMPT_TERMS = ["王小明", "陳美玲", "都發局"]
 MANUAL_PROMPT_TERMS: list[str] = []
 
 # How many glossary terms may be injected into the transcription prompt.

@@ -151,12 +151,12 @@ def test_build_initial_prompt_does_not_grow_with_glossary_size():
 
 
 def test_build_initial_prompt_prioritises_manual_terms(monkeypatch):
-    monkeypatch.setattr(transcribe, "MANUAL_PROMPT_TERMS", ["蔣萬安", "李四川"])
+    monkeypatch.setattr(transcribe, "MANUAL_PROMPT_TERMS", ["王小明", "陳美玲"])
 
     prompt = transcribe.build_initial_prompt(_big_glossary(500))
 
-    assert "蔣萬安" in prompt
-    assert "李四川" in prompt
+    assert "王小明" in prompt
+    assert "陳美玲" in prompt
 
 
 def test_build_initial_prompt_includes_every_term_when_under_the_cap():
